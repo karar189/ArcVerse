@@ -1,1 +1,128 @@
 @import "tailwindcss";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Solo Leveling Inspired Dark Theme */
+:root {
+  /* Dark color palette inspired by Solo Leveling's dark and intense aesthetic */
+  --color-background-primary: #121212;
+  --color-background-secondary: #1E1E1E;
+  --color-text-primary: #E0E0E0;
+  --color-text-secondary: #9E9E9E;
+  --color-accent-primary: #4A90E2;  /* Reminiscent of hunter/system UI blue */
+  --color-accent-secondary: #FF4500;  /* Intense orange-red for highlights */
+  --color-border: #2C2C2C;
+  
+  /* Shadows and depth inspired by manhwa's dramatic styling */
+  --shadow-elevation-1: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-elevation-2: 0 10px 15px rgba(0, 0, 0, 0.2);
+}
+
+body {
+  background-color: var(--color-background-primary);
+  color: var(--color-text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Global Scroll Bar Styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-background-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-accent-primary);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent-secondary);
+}
+
+/* Custom Selection */
+::selection {
+  background-color: var(--color-accent-primary);
+  color: var(--color-background-primary);
+}
+
+/* Global Typography */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+/* Input Styles */
+input, textarea, select {
+  background-color: var(--color-background-secondary);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  transition: all 0.3s ease;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--color-accent-primary);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+}
+
+/* Button Styles */
+.btn-primary {
+  background-color: var(--color-accent-primary);
+  color: var(--color-background-primary);
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-accent-secondary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-elevation-2);
+}
+
+/* Card and Container Styles */
+.card {
+  background-color: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-elevation-1);
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-elevation-2);
+  transform: translateY(-5px);
+}
+
+/* Utility Classes for Dark Theme */
+.bg-dark {
+  background-color: var(--color-background-primary);
+}
+
+.bg-dark-secondary {
+  background-color: var(--color-background-secondary);
+}
+
+.text-accent {
+  color: var(--color-accent-primary);
+}
+
+.text-accent-secondary {
+  color: var(--color-accent-secondary);
+}
+
+/* Glowing Effect Utility */
+.glow {
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 10px rgba(74, 144, 226, 0.4);
+  }
+  to {
+    box-shadow: 0 0 20px rgba(74, 144, 226, 0.8);
+  }
+}
