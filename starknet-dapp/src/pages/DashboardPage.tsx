@@ -1,0 +1,108 @@
+import React from 'react';
+import { Wallet, Sparkles, Target, Trophy } from 'lucide-react';
+
+// Mock Data
+const MOCK_USER = {
+  name: 'Stark Warrior',
+  walletAddress: '0x1234...5678',
+  level: 5,
+  xp: 2350,
+  totalXp: 5000,
+};
+
+const MOCK_WORKOUTS = [
+  {
+    id: '1',
+    name: 'Strength Training',
+    difficulty: 'Intermediate',
+    xpReward: 150,
+  },
+  {
+    id: '2',
+    name: 'Cardio Blast',
+    difficulty: 'Advanced',
+    xpReward: 200,
+  }
+];
+
+const MOCK_TRANSACTIONS = [
+  {
+    id: '1',
+    type: 'Stake',
+    amount: '50 USDC',
+    date: '2024-04-10',
+    status: 'Completed'
+  },
+  {
+    id: '2',
+    type: 'Reward',
+    amount: '25 USDC',
+    date: '2024-04-11',
+    status: 'Pending'
+  }
+];
+
+const DashboardPage: React.FC = () => {
+  return (
+    <div className="container mx-auto p-6">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-800">
+            Welcome, {MOCK_USER.name}
+          </h1>
+          <p className="text-gray-600">Level {MOCK_USER.level} Stark Warrior</p>
+        </div>
+        <div className="flex items-center space-x-4">
+          <Wallet className="text-blue-500" />
+          <span>{MOCK_USER.walletAddress.substring(0, 10)}...</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white shadow rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <Sparkles className="text-yellow-500" />
+            <span className="text-xl font-semibold">XP Progress</span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-4">
+            <div 
+              className="bg-blue-600 h-4 rounded-full" 
+              style={{width: `${(MOCK_USER.xp / MOCK_USER.totalXp) * 100}%`}}
+            ></div>
+          </div>
+          <p className="text-center mt-2">
+            {MOCK_USER.xp} / {MOCK_USER.totalXp} XP
+          </p>
+        </div>
+
+        <div className="bg-white shadow rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <Target className="text-green-500" />
+            <span className="text-xl font-semibold">Available Workouts</span>
+          </div>
+          {MOCK_WORKOUTS.map(workout => (
+            <div key={workout.id} className="mb-2 p-2 bg-gray-100 rounded">
+              <h3 className="font-medium">{workout.name}</h3>
+              <p className="text-sm text-gray-600">{workout.difficulty}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="bg-white shadow rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <Trophy className="text-purple-500" />
+            <span className="text-xl font-semibold">Recent Rewards</span>
+          </div>
+          {MOCK_TRANSACTIONS.map(tx => (
+            <div key={tx.id} className="mb-2 p-2 bg-gray-100 rounded flex justify-between">
+              <span>{tx.type}</span>
+              <span>{tx.amount}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DashboardPage;
