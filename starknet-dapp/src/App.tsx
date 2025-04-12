@@ -10,6 +10,8 @@ import WorkoutsPage from './pages/WorkoutsPage';
 import StakingPage from './pages/StakingPage';
 import ProfilePage from './pages/ProfilePage';
 
+import AIAssessmentChat from './components/AIAssessmentChat';
+
 // App Component
 const App: React.FC = () => {
   return (
@@ -19,6 +21,7 @@ const App: React.FC = () => {
         <Route path="/workouts" element={<WorkoutsPage />} />
         <Route path="/staking" element={<StakingPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/assessment" element={<AIAssessmentChat />} />
         <Route 
           path="*" 
           element={
