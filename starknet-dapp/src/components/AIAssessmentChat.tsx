@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Bot, CheckCircle, XCircle } from 'lucide-react';
+import { Send, Bot, CheckCircle, XCircle, ChevronLeft, ChevronRight, Calendar, Dumbbell, Coffee, Droplet } from 'lucide-react';
 
-// Define types for chat and assessment
+// Define types for chat, assessment, and fitness plan
 interface ChatMessage {
   id: string;
   type: 'user' | 'ai';
@@ -9,87 +9,117 @@ interface ChatMessage {
   timestamp: Date;
 }
 
-interface UserProfile {
-  age?: number;
-  gender?: 'Male' | 'Female' | 'Other';
-  fitnessGoal?: 'Weight Loss' | 'Muscle Gain' | 'Improve Endurance' | 'Overall Fitness';
-  currentFitnessLevel?: 'Beginner' | 'Intermediate' | 'Advanced';
-  healthConditions?: string[];
-  availableEquipment?: string[];
-  weeklyAvailability?: number;
+interface UserFitnessData {
+  age: number;
+  height: number;
+  weight: number;
+  gender: string;
+  goal: string;
+  timeline: number;
+  fitness_level: string;
+  limitations?: string;
 }
 
-// AI Assessment Flow Questions
+interface DailyRoutine {
+  workout: string[];
+  cardio: string;
+  rest: string;
+}
+
+interface WeekRoutines {
+  [day: string]: DailyRoutine;
+}
+
+interface FitnessPlan {
+  plan_id: string;
+  created_at: string;
+  summary: string;
+  daily_routines: {
+    [week: string]: WeekRoutines;
+  };
+  nutrition_plan: {
+    daily_calories: number;
+    macros: {
+      protein: number;
+      carbs: number;
+      fats: number;
+    };
+    meal_plan: {
+      breakfast: string[];
+      lunch: string[];
+      dinner: string[];
+      snacks: string[];
+    };
+    hydration: string;
+  };
+  progress_tracking: {
+    metrics_to_track: string[];
+    milestone_expectations: {
+      [period: string]: string;
+    };
+  };
+}
+
+// Assessment questions to gather user data
 const ASSESSMENT_QUESTIONS = [
   {
     id: 'age',
     type: 'number',
     question: "What is your age?",
-    validate: (value: number) => value > 0 && value < 100
+    validate: (value: number) => value >= 16 && value <= 80
+  },
+  {
+    id: 'height',
+    type: 'number',
+    question: "What is your height in centimeters?",
+    validate: (value: number) => value >= 120 && value <= 220
+  },
+  {
+    id: 'weight',
+    type: 'number',
+    question: "What is your weight in kilograms?",
+    validate: (value: number) => value >= 30 && value <= 200
   },
   {
     id: 'gender',
     type: 'select',
     question: "What is your gender?",
-    options: ['Male', 'Female', 'Other']
+    options: ['male', 'female', 'other']
   },
   {
-    id: 'fitnessGoal',
-    type: 'select',
-    question: "What is your primary fitness goal?",
-    options: [
-      'Weight Loss', 
-      'Muscle Gain', 
-      'Improve Endurance', 
-      'Overall Fitness'
-    ]
-  },
-  {
-    id: 'currentFitnessLevel',
+    id: 'fitness_level',
     type: 'select',
     question: "How would you describe your current fitness level?",
-    options: ['Beginner', 'Intermediate', 'Advanced']
+    options: ['beginner', 'intermediate', 'advanced']
   },
   {
-    id: 'healthConditions',
-    type: 'multiselect',
-    question: "Do you have any health conditions we should be aware of?",
-    options: [
-      'None', 
-      'Diabetes', 
-      'Hypertension', 
-      'Knee Issues', 
-      'Back Pain', 
-      'Asthma'
-    ]
+    id: 'goal',
+    type: 'text',
+    question: "What is your fitness goal? Please be specific (e.g., 'lose 10kg in 3 months', 'build muscle mass', 'run a 5k')",
+    validate: (value: string) => value.length >= 5 && value.length <= 200
   },
   {
-    id: 'availableEquipment',
-    type: 'multiselect',
-    question: "What fitness equipment do you have access to?",
-    options: [
-      'None', 
-      'Dumbbells', 
-      'Resistance Bands', 
-      'Yoga Mat', 
-      'Kettlebell', 
-      'Treadmill', 
-      'Exercise Bike'
-    ]
-  },
-  {
-    id: 'weeklyAvailability',
+    id: 'timeline',
     type: 'number',
-    question: "How many hours per week can you dedicate to fitness?",
-    validate: (value: number) => value >= 1 && value <= 20
+    question: "How many months do you want to achieve this goal in? (1-12 months)",
+    validate: (value: number) => value >= 1 && value <= 12
+  },
+  {
+    id: 'limitations',
+    type: 'text',
+    question: "Do you have any physical limitations or health concerns? (Type 'none' if none)",
+    optional: true
   }
 ];
 
-// AI Analysis Component
-const AIAssessmentChat: React.FC = () => {
-  const [userProfile, setUserProfile] = useState<UserProfile>({});
+// Integrated Fitness App Component
+const IntegratedFitnessApp: React.FC = () => {
+  // Chat and assessment state
+  const [userData, setUserData] = useState<Partial<UserFitnessData>>({});
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [assessmentComplete, setAssessmentComplete] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fitnessPlan, setFitnessPlan] = useState<FitnessPlan | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'initial',
@@ -98,7 +128,13 @@ const AIAssessmentChat: React.FC = () => {
       timestamp: new Date()
     }
   ]);
+  const [inputValue, setInputValue] = useState("");
+  const [showCalendar, setShowCalendar] = useState(false);
   const chatEndRef = useRef<null | HTMLDivElement>(null);
+
+  // Calendar state
+  const [currentWeek, setCurrentWeek] = useState<string>('week1');
+  const [showNutrition, setShowNutrition] = useState<boolean>(false);
 
   // Scroll to bottom of chat
   const scrollToBottom = () => {
@@ -109,25 +145,78 @@ const AIAssessmentChat: React.FC = () => {
     scrollToBottom();
   }, [messages]);
 
+  // Add initial question
+  useEffect(() => {
+    if (messages.length === 1) {
+      const firstQuestion = ASSESSMENT_QUESTIONS[0];
+      const aiMessage: ChatMessage = {
+        id: `ai-question-0`,
+        type: 'ai',
+        content: firstQuestion.question,
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, aiMessage]);
+    }
+  }, []);
+
+  // Function to generate fitness plan through API
+  const generateFitnessPlan = async (data: UserFitnessData) => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('http://34.93.71.140:8884/generate-plan/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`);
+      }
+
+      const plan = await response.json();
+      setFitnessPlan(plan);
+      return plan;
+    } catch (error) {
+      console.error('Failed to generate fitness plan:', error);
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Handle user response
-  const handleUserResponse = (response: string | string[]) => {
+  const handleUserResponse = async (response: string | number) => {
     const currentQuestion = ASSESSMENT_QUESTIONS[currentQuestionIndex];
+
+    // Validate response if needed
+    if (currentQuestion.validate && !currentQuestion.validate(response as never)) {
+      const validationMessage: ChatMessage = {
+        id: `validation-${Date.now()}`,
+        type: 'ai',
+        content: `Please provide a valid response for this question.`,
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, validationMessage]);
+      return;
+    }
     
-    // Add user message
+    // Add user message to chat
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
       type: 'user',
-      content: Array.isArray(response) ? response.join(', ') : response,
+      content: response.toString(),
       timestamp: new Date()
     };
     setMessages(prev => [...prev, userMessage]);
 
-    // Update user profile
-    const updatedProfile = {
-      ...userProfile,
+    // Update user data
+    const updatedUserData = {
+      ...userData,
       [currentQuestion.id]: response
     };
-    setUserProfile(updatedProfile);
+    setUserData(updatedUserData);
 
     // Move to next question or complete assessment
     if (currentQuestionIndex < ASSESSMENT_QUESTIONS.length - 1) {
@@ -135,7 +224,7 @@ const AIAssessmentChat: React.FC = () => {
       
       // Add AI question message
       const aiMessage: ChatMessage = {
-        id: `ai-${Date.now()}`,
+        id: `ai-question-${currentQuestionIndex + 1}`,
         type: 'ai',
         content: nextQuestion.question,
         timestamp: new Date()
@@ -146,113 +235,171 @@ const AIAssessmentChat: React.FC = () => {
     } else {
       // Assessment complete
       setAssessmentComplete(true);
-      const completionMessage: ChatMessage = {
-        id: 'completion',
+      
+      const processingMessage: ChatMessage = {
+        id: 'processing',
         type: 'ai',
-        content: "Great! I've gathered all the information. Let me analyze your profile and create a personalized fitness plan.",
+        content: "Great! I've gathered all the information. Let me analyze your profile and create a personalized fitness plan. This might take a moment...",
         timestamp: new Date()
       };
-      setMessages(prev => [...prev, completionMessage]);
+      setMessages(prev => [...prev, processingMessage]);
 
-      // Simulate AI plan generation
-      setTimeout(() => {
-        const generatedPlanMessage: ChatMessage = {
-          id: 'plan',
+      // Make API call to generate fitness plan
+      const plan = await generateFitnessPlan(updatedUserData as UserFitnessData);
+      
+      if (plan) {
+        // Set the plan in local state
+        setFitnessPlan(plan);
+        
+        // Format plan summary for display
+        const planSummaryMessage: ChatMessage = {
+          id: 'plan-summary',
           type: 'ai',
-          content: generateFitnessPlan(updatedProfile),
+          content: `✅ Your personalized fitness plan is ready!\n\n🎯 Plan Summary: ${plan.summary}\n\n📋 Key details:\n- Daily calories: ${plan.nutrition_plan.daily_calories} calories\n- Hydration: ${plan.nutrition_plan.hydration}\n- Progress Metrics: ${plan.progress_tracking.metrics_to_track.join(', ')}\n\nWould you like to view your complete plan in calendar format?`,
           timestamp: new Date()
         };
-        setMessages(prev => [...prev, generatedPlanMessage]);
-      }, 2000);
+        setMessages(prev => [...prev, planSummaryMessage]);
+      } else {
+        // Error message if plan generation failed
+        const errorMessage: ChatMessage = {
+          id: 'error',
+          type: 'ai',
+          content: "I'm sorry, I encountered an issue while creating your fitness plan. Please try again later.",
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, errorMessage]);
+      }
+    }
+    
+    // Clear input field
+    setInputValue("");
+  };
+
+  // Handle plan confirmation
+  const handlePlanConfirmation = (confirmed: boolean) => {
+    if (confirmed) {
+      // Add user confirmation message
+      const confirmationMessage: ChatMessage = {
+        id: 'plan-confirmed',
+        type: 'user',
+        content: "Yes, show me my fitness plan calendar!",
+        timestamp: new Date()
+      };
+      
+      // Add AI response
+      const aiResponseMessage: ChatMessage = {
+        id: 'plan-start-response',
+        type: 'ai',
+        content: "Fantastic! Here's your personalized fitness plan calendar. You can navigate between weeks, view workout details, and check your nutrition plan.",
+        timestamp: new Date()
+      };
+
+      setMessages(prev => [...prev, confirmationMessage, aiResponseMessage]);
+      
+      // Show the calendar view
+      setShowCalendar(true);
+    } else {
+      // User wants to chat more
+      const reviewLaterMessage: ChatMessage = {
+        id: 'plan-postponed',
+        type: 'user',
+        content: "Not right now, I'd like to ask more questions.",
+        timestamp: new Date()
+      };
+      
+      const aiResponseMessage: ChatMessage = {
+        id: 'plan-review-later',
+        type: 'ai',
+        content: "No problem! Your plan is ready whenever you want to see it. How else can I help you with your fitness journey?",
+        timestamp: new Date()
+      };
+
+      setMessages(prev => [...prev, reviewLaterMessage, aiResponseMessage]);
     }
   };
 
-  // Generate personalized fitness plan
-  const generateFitnessPlan = (profile: UserProfile) => {
-    const goalDescriptions = {
-      'Weight Loss': 'focus on high-intensity interval training and calorie-controlled nutrition',
-      'Muscle Gain': 'emphasize resistance training and protein-rich diet',
-      'Improve Endurance': 'incorporate cardio and stamina-building exercises',
-      'Overall Fitness': 'provide a balanced approach with varied workout types'
-    };
+  // Handle text input
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(e.target.value);
+  };
 
-    const fitnessLevelApproaches = {
-      'Beginner': 'start with foundational movements and gradually increase intensity',
-      'Intermediate': 'introduce more complex exercises and progressive overload',
-      'Advanced': 'implement advanced training techniques and specialized routines'
-    };
+  // Handle input submission
+  const handleInputSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (inputValue.trim()) {
+      handleUserResponse(inputValue);
+    }
+  };
 
-    return `Based on your profile, here's a personalized fitness plan:
+  // Toggle between chat and calendar views
+  const toggleView = () => {
+    setShowCalendar(!showCalendar);
+  };
 
-🎯 Primary Goal: ${profile.fitnessGoal}
-💪 Fitness Level: ${profile.currentFitnessLevel}
-⏰ Weekly Availability: ${profile.weeklyAvailability} hours
+  // Calendar navigation functions
+  const goToPreviousWeek = () => {
+    if (fitnessPlan) {
+      const weeks = Object.keys(fitnessPlan.daily_routines);
+      const currentWeekIndex = weeks.indexOf(currentWeek);
+      if (currentWeekIndex > 0) {
+        setCurrentWeek(weeks[currentWeekIndex - 1]);
+      }
+    }
+  };
+  
+  const goToNextWeek = () => {
+    if (fitnessPlan) {
+      const weeks = Object.keys(fitnessPlan.daily_routines);
+      const currentWeekIndex = weeks.indexOf(currentWeek);
+      if (currentWeekIndex < weeks.length - 1) {
+        setCurrentWeek(weeks[currentWeekIndex + 1]);
+      }
+    }
+  };
 
-Recommended Approach:
-We'll ${goalDescriptions[profile.fitnessGoal as keyof typeof goalDescriptions]} 
-and ${fitnessLevelApproaches[profile.currentFitnessLevel as keyof typeof fitnessLevelApproaches]}.
+  // Format day name
+  const formatDayName = (day: string) => {
+    return day.charAt(0).toUpperCase() + day.slice(1);
+  };
+  
+  // Get week display
+  const getWeekDisplay = () => {
+    const weekNum = parseInt(currentWeek.replace('week', ''));
+    return `Week ${weekNum}`;
+  };
 
-Equipment Adaptation:
-${profile.availableEquipment && profile.availableEquipment.length > 0 
-  ? `You have: ${profile.availableEquipment.join(', ')}. 
-     We'll design a workout utilizing your available equipment.` 
-  : 'No equipment? No problem! We\'ll design bodyweight workouts.'}
-
-Health Considerations:
-${profile.healthConditions && profile.healthConditions.length > 0 
-  ? `We'll modify exercises to accommodate: ${profile.healthConditions.join(', ')}` 
-  : 'No specific health limitations noted.'}
-
-Sample Week 1 Workout Plan:
-Monday: ${profile.availableEquipment?.includes('Exercise Bike') 
-  ? '20-min Low-Intensity Bike Ride + Basic Bodyweight Exercises' 
-  : 'Full Body Bodyweight Workout'}
-- Warm-up
-- Strength training
-- Cool-down stretching
-
-Tuesday: Rest and Recovery
-- Light stretching
-- Hydration and nutrition focus
-
-Wednesday: Cardio and Core
-- ${profile.availableEquipment?.includes('Exercise Bike') 
-  ? '20 min varied bike intensity intervals' 
-  : 'Cardio alternatives'}
-- Core strengthening exercises
-
-Thursday: Rest and Recovery
-- Mobility work
-- Light walking
-
-Friday: Full Body Workout
-- ${profile.availableEquipment?.includes('Exercise Bike') 
-  ? '20 min bike cardio' 
-  : 'Cardio alternatives'}
-- Strength training
-- Focus on form and technique
-
-Would you like to proceed with this plan?`;
+  // Function to capitalize first letter
+  const capitalize = (str: string) => {
+    return str.charAt(0).toUpperCase() + str.slice(1);
   };
 
   // Render input based on question type
   const renderInput = () => {
     // If assessment is complete, show confirmation buttons
-    if (assessmentComplete) {
+    if (assessmentComplete && fitnessPlan) {
       return (
         <div className="grid grid-cols-2 gap-2">
           <button 
             className="p-2 bg-green-600 text-white rounded hover:bg-green-700 flex items-center justify-center"
             onClick={() => handlePlanConfirmation(true)}
           >
-            <CheckCircle className="mr-2" /> Yes, Start My Plan
+            <CheckCircle className="mr-2" /> View Plan Calendar
           </button>
           <button 
             className="p-2 bg-gray-600 text-white rounded hover:bg-gray-700 flex items-center justify-center"
             onClick={() => handlePlanConfirmation(false)}
           >
-            <XCircle className="mr-2" /> Review Later
+            <XCircle className="mr-2" /> Continue Chatting
           </button>
+        </div>
+      );
+    }
+
+    // Show loading spinner
+    if (isLoading) {
+      return (
+        <div className="flex justify-center items-center p-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
         </div>
       );
     }
@@ -263,18 +410,39 @@ Would you like to proceed with this plan?`;
     switch(currentQuestion.type) {
       case 'number':
         return (
-          <input 
-            type="number" 
-            className="w-full p-2 rounded bg-gray-700 text-white"
-            placeholder="Enter your answer"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const value = (e.target as HTMLInputElement).value;
-                // Validate number input if needed
-                handleUserResponse(value);
-              }
-            }}
-          />
+          <form onSubmit={handleInputSubmit} className="flex">
+            <input 
+              type="number" 
+              className="flex-grow p-2 rounded-l bg-gray-700 text-white"
+              placeholder="Enter a number"
+              value={inputValue}
+              onChange={handleInputChange}
+            />
+            <button 
+              type="submit"
+              className="p-2 bg-blue-600 text-white rounded-r hover:bg-blue-700 flex items-center justify-center"
+            >
+              <Send size={20} />
+            </button>
+          </form>
+        );
+      case 'text':
+        return (
+          <form onSubmit={handleInputSubmit} className="flex">
+            <input 
+              type="text" 
+              className="flex-grow p-2 rounded-l bg-gray-700 text-white"
+              placeholder="Type your answer"
+              value={inputValue}
+              onChange={handleInputChange}
+            />
+            <button 
+              type="submit"
+              className="p-2 bg-blue-600 text-white rounded-r hover:bg-blue-700 flex items-center justify-center"
+            >
+              <Send size={20} />
+            </button>
+          </form>
         );
       case 'select':
         return (
@@ -285,21 +453,7 @@ Would you like to proceed with this plan?`;
                 className="p-2 bg-blue-700 text-white rounded hover:bg-blue-600"
                 onClick={() => handleUserResponse(option)}
               >
-                {option}
-              </button>
-            ))}
-          </div>
-        );
-      case 'multiselect':
-        return (
-          <div className="grid grid-cols-2 gap-2">
-            {currentQuestion.options.map(option => (
-              <button 
-                key={option}
-                className="p-2 bg-gray-700 text-white rounded hover:bg-gray-600"
-                onClick={() => handleUserResponse([option])}
-              >
-                {option}
+                {option.charAt(0).toUpperCase() + option.slice(1)}
               </button>
             ))}
           </div>
@@ -309,100 +463,302 @@ Would you like to proceed with this plan?`;
     }
   };
 
-  // Handle plan confirmation
-  const handlePlanConfirmation = (confirmed: boolean) => {
-    if (confirmed) {
-      // Add a message about starting the plan
-      const confirmationMessage: ChatMessage = {
-        id: 'plan-confirmed',
-        type: 'user',
-        content: "Yes, I want to start my personalized fitness plan!",
-        timestamp: new Date()
-      };
-      
-      const aiResponseMessage: ChatMessage = {
-        id: 'plan-start-response',
-        type: 'ai',
-        content: "Fantastic! Your personalized fitness journey begins now. I'll guide you through each step of your workout plan. Get ready to transform your fitness!",
-        timestamp: new Date()
-      };
+  // Render the calendar view
+  const renderCalendarView = () => {
+    if (!fitnessPlan) return null;
 
-      setMessages(prev => [...prev, confirmationMessage, aiResponseMessage]);
-      
-      // Here you would typically:
-      // 1. Save the user profile to your backend
-      // 2. Create the first workout in the user's plan
-      // 3. Redirect to the dashboard or first workout
-    } else {
-      // Add a message about reviewing later
-      const confirmationMessage: ChatMessage = {
-        id: 'plan-postponed',
-        type: 'user',
-        content: "I'd like to review the plan later.",
-        timestamp: new Date()
-      };
-      
-      const aiResponseMessage: ChatMessage = {
-        id: 'plan-review-later',
-        type: 'ai',
-        content: "No problem! Your personalized plan is saved. You can review and start it whenever you're ready. Feel free to ask me any questions about your fitness journey.",
-        timestamp: new Date()
-      };
-
-      setMessages(prev => [...prev, confirmationMessage, aiResponseMessage]);
-    }
-  };
-
-  return (
-    <div 
-      className={`
-        bg-[#1E1E1E] 
-        text-gray-100 
-        min-h-screen 
-        flex 
-        flex-col 
-        p-6
-        overflow-hidden
-      `}
-    >
-      <div className="flex-grow overflow-y-auto mb-4">
-        {messages.map((message) => (
-          <div 
-            key={message.id} 
-            className={`
-              flex 
-              items-start 
-              mb-4 
-              ${message.type === 'ai' ? 'justify-start' : 'justify-end'}
-            `}
+    return (
+      <div className="bg-gray-900 text-white rounded-lg shadow-lg p-4 max-w-5xl mx-auto">
+        {/* Header with toggle button */}
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-blue-400">Your Fitness Plan</h2>
+          <button
+            className="p-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center"
+            onClick={toggleView}
           >
-            {message.type === 'ai' && (
-              <Bot className="mr-2 text-blue-400" />
-            )}
-            <div 
-              className={`
-                p-3 
-                rounded-lg 
-                max-w-[70%]
-                ${message.type === 'ai' 
-                  ? 'bg-[#2C2C2C] text-gray-300' 
-                  : 'bg-blue-700 text-white'}
-              `}
-            >
-              {message.content}
+            <Bot className="mr-2" size={18} /> Return to Chat
+          </button>
+        </div>
+
+        {/* Plan Summary */}
+        <div className="mb-6">
+          <p className="text-gray-300">{fitnessPlan.summary}</p>
+        </div>
+        
+        {/* Week Navigation */}
+        <div className="flex justify-between items-center mb-6">
+          <button 
+            onClick={goToPreviousWeek}
+            disabled={Object.keys(fitnessPlan.daily_routines).indexOf(currentWeek) === 0}
+            className={`p-2 rounded ${Object.keys(fitnessPlan.daily_routines).indexOf(currentWeek) === 0 ? 'text-gray-500 cursor-not-allowed' : 'text-blue-400 hover:bg-gray-800'}`}
+          >
+            <ChevronLeft size={24} />
+          </button>
+          
+          <div className="flex items-center">
+            <Calendar className="mr-2 text-blue-400" />
+            <h3 className="text-xl font-semibold">{getWeekDisplay()}</h3>
+          </div>
+          
+          <button 
+            onClick={goToNextWeek}
+            disabled={Object.keys(fitnessPlan.daily_routines).indexOf(currentWeek) === Object.keys(fitnessPlan.daily_routines).length - 1}
+            className={`p-2 rounded ${Object.keys(fitnessPlan.daily_routines).indexOf(currentWeek) === Object.keys(fitnessPlan.daily_routines).length - 1 ? 'text-gray-500 cursor-not-allowed' : 'text-blue-400 hover:bg-gray-800'}`}
+          >
+            <ChevronRight size={24} />
+          </button>
+        </div>
+        
+        {/* Calendar Section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+          {fitnessPlan.daily_routines[currentWeek] && 
+            Object.entries(fitnessPlan.daily_routines[currentWeek]).map(([day, routine]) => (
+              <div key={day} className="bg-gray-800 rounded-lg p-4 flex flex-col h-full">
+                <h4 className="text-lg font-semibold text-blue-300 mb-3 pb-2 border-b border-gray-700">
+                  {formatDayName(day)}
+                </h4>
+                
+                <div className="flex-grow">
+                  <div className="mb-4">
+                    <div className="flex items-center mb-2">
+                      <Dumbbell size={18} className="mr-2 text-green-400" />
+                      <h5 className="font-medium text-green-300">Workout</h5>
+                    </div>
+                    <ul className="pl-7 list-disc text-gray-300">
+                      {routine.workout.map((exercise, index) => (
+                        <li key={index} className="mb-1">{exercise}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  
+                  <div className="mb-4">
+                    <div className="flex items-start mb-2">
+                      <svg className="w-5 h-5 mr-2 text-red-400 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M18 20V10M12 20V4M6 20v-6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <div>
+                        <h5 className="font-medium text-red-300">Cardio</h5>
+                        <p className="text-gray-300">{routine.cardio}</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <div className="flex items-start mb-2">
+                      <Coffee size={18} className="mr-2 text-purple-400 mt-0.5" />
+                      <div>
+                        <h5 className="font-medium text-purple-300">Rest & Recovery</h5>
+                        <p className="text-gray-300">{routine.rest}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+        </div>
+        
+        {/* Nutrition Toggle */}
+        <div className="mb-4">
+          <button 
+            onClick={() => setShowNutrition(!showNutrition)}
+            className="flex items-center justify-center w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded transition-colors"
+          >
+            {showNutrition ? 'Hide' : 'Show'} Nutrition Plan
+            <ChevronDown className={`ml-2 transition-transform ${showNutrition ? 'rotate-180' : ''}`} size={18} />
+          </button>
+        </div>
+        
+        {/* Nutrition Section */}
+        {showNutrition && (
+          <div className="bg-gray-800 rounded-lg p-5 mb-6">
+            <h3 className="text-xl font-semibold text-blue-400 mb-4">Nutrition Plan</h3>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div>
+                <div className="mb-4">
+                  <h4 className="text-lg font-medium text-blue-300 mb-2">Daily Targets</h4>
+                  <div className="bg-gray-700 rounded p-3">
+                    <div className="flex justify-between mb-1">
+                      <span className="text-gray-300">Calories:</span>
+                      <span className="font-medium text-white">{fitnessPlan.nutrition_plan.daily_calories} cal</span>
+                    </div>
+                    <div className="flex justify-between mb-1">
+                      <span className="text-gray-300">Protein:</span>
+                      <span className="font-medium text-white">{fitnessPlan.nutrition_plan.macros.protein}g</span>
+                    </div>
+                    <div className="flex justify-between mb-1">
+                      <span className="text-gray-300">Carbs:</span>
+                      <span className="font-medium text-white">{fitnessPlan.nutrition_plan.macros.carbs}g</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-300">Fats:</span>
+                      <span className="font-medium text-white">{fitnessPlan.nutrition_plan.macros.fats}g</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div className="flex items-center mb-2">
+                    <Droplet className="mr-2 text-blue-400" size={18} />
+                    <h4 className="text-lg font-medium text-blue-300">Hydration</h4>
+                  </div>
+                  <p className="text-gray-300">{fitnessPlan.nutrition_plan.hydration}</p>
+                </div>
+              </div>
+              
+              <div>
+                <h4 className="text-lg font-medium text-blue-300 mb-2">Meal Suggestions</h4>
+                
+                <div className="space-y-3">
+                  <div className="bg-gray-700 rounded p-3">
+                    <h5 className="font-medium text-yellow-300 mb-1">Breakfast</h5>
+                    <ul className="text-gray-300 pl-5 list-disc">
+                      {fitnessPlan.nutrition_plan.meal_plan.breakfast.map((meal, index) => (
+                        <li key={index}>{meal}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  
+                  <div className="bg-gray-700 rounded p-3">
+                    <h5 className="font-medium text-green-300 mb-1">Lunch</h5>
+                    <ul className="text-gray-300 pl-5 list-disc">
+                      {fitnessPlan.nutrition_plan.meal_plan.lunch.map((meal, index) => (
+                        <li key={index}>{meal}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  
+                  <div className="bg-gray-700 rounded p-3">
+                    <h5 className="font-medium text-blue-300 mb-1">Dinner</h5>
+                    <ul className="text-gray-300 pl-5 list-disc">
+                      {fitnessPlan.nutrition_plan.meal_plan.dinner.map((meal, index) => (
+                        <li key={index}>{meal}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  
+                  <div className="bg-gray-700 rounded p-3">
+                    <h5 className="font-medium text-purple-300 mb-1">Snacks</h5>
+                    <ul className="text-gray-300 pl-5 list-disc">
+                      {fitnessPlan.nutrition_plan.meal_plan.snacks.map((snack, index) => (
+                        <li key={index}>{snack}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        ))}
-        <div ref={chatEndRef} />
+        )}
+        
+        {/* Progress Tracking */}
+        <div className="bg-gray-800 rounded-lg p-5">
+          <h3 className="text-xl font-semibold text-blue-400 mb-4">Progress Tracking</h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h4 className="text-lg font-medium text-blue-300 mb-2">Metrics to Track</h4>
+              <ul className="pl-5 list-disc text-gray-300">
+                {fitnessPlan.progress_tracking.metrics_to_track.map((metric, index) => (
+                  <li key={index} className="mb-1">{metric}</li>
+                ))}
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="text-lg font-medium text-blue-300 mb-2">Milestone Expectations</h4>
+              <div className="space-y-3">
+                {Object.entries(fitnessPlan.progress_tracking.milestone_expectations).map(([period, expectation]) => (
+                  <div key={period} className="bg-gray-700 rounded p-3">
+                    <h5 className="font-medium text-green-300 mb-1">{capitalize(period)}</h5>
+                    <p className="text-gray-300">{expectation}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+    );
+  };
 
-      {!assessmentComplete || currentQuestionIndex < ASSESSMENT_QUESTIONS.length ? (
+  // Render chat view
+  const renderChatView = () => {
+    return (
+      <div className="flex flex-col h-full">
+        {/* Header with toggle button if plan exists */}
+        {fitnessPlan && (
+          <div className="flex justify-between items-center mb-4 p-3 bg-gray-800 rounded-lg">
+            <h2 className="text-xl font-bold text-blue-400">AI Fitness Coach</h2>
+            <button
+              className="p-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center"
+              onClick={toggleView}
+            >
+              <Calendar className="mr-2" size={18} /> View Plan Calendar
+            </button>
+          </div>
+        )}
+      
+        <div className="flex-grow overflow-y-auto mb-4 pr-2">
+          {messages.map((message) => (
+            <div 
+              key={message.id} 
+              className={`flex items-start mb-4 ${message.type === 'ai' ? 'justify-start' : 'justify-end'}`}
+            >
+              {message.type === 'ai' && (
+                <Bot className="mr-2 mt-1 text-blue-400" size={20} />
+              )}
+              <div 
+                className={`p-3 rounded-lg max-w-[75%] ${
+                  message.type === 'ai' 
+                    ? 'bg-[#2C2C2C] text-gray-300' 
+                    : 'bg-blue-700 text-white'
+                }`}
+              >
+                {message.content.split('\n').map((line, i) => (
+                  <React.Fragment key={i}>
+                    {line}
+                    {i < message.content.split('\n').length - 1 && <br />}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div ref={chatEndRef} />
+        </div>
+
         <div className="mt-4">
           {renderInput()}
         </div>
-      ) : null}
+      </div>
+    );
+  };
+
+  // Main render
+  return (
+    <div className="bg-[#1E1E1E] text-gray-100 min-h-screen flex flex-col p-6 overflow-hidden">
+      {showCalendar ? renderCalendarView() : renderChatView()}
     </div>
   );
 };
 
-export default AIAssessmentChat;
+// ChevronDown component for the dropdown
+const ChevronDown = ({ className = "", size = 24, ...props }) => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round" 
+    className={`lucide lucide-chevron-down ${className}`}
+    {...props}
+  >
+    <path d="m6 9 6 6 6-6"/>
+  </svg>
+);
+
+export default IntegratedFitnessApp;

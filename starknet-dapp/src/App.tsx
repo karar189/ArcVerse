@@ -4,20 +4,25 @@ import { Routes, Route } from 'react-router-dom';
 // Import MainLayout
 import MainLayout from './components/layout/MainLayout';
 
+import { StarknetProvider } from './providers/StarknetProvider';
+
 // Import pages
 import DashboardPage from './pages/DashboardPage';
 import WorkoutsPage from './pages/WorkoutsPage';
 import StakingPage from './pages/StakingPage';
 import ProfilePage from './pages/ProfilePage';
+import AuthPage from './pages/AuthPage';
 
 import AIAssessmentChat from './components/AIAssessmentChat';
 
 // App Component
 const App: React.FC = () => {
   return (
+    <StarknetProvider>
     <MainLayout>
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
+      <Route path="/" element={<AuthPage />} />
+      <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/workouts" element={<WorkoutsPage />} />
         <Route path="/staking" element={<StakingPage />} />
         <Route path="/profile" element={<ProfilePage />} />
@@ -32,6 +37,7 @@ const App: React.FC = () => {
         />
       </Routes>
     </MainLayout>
+    </StarknetProvider>
   );
 };
 
