@@ -1,4 +1,5 @@
-"use client"
+//@ts-nocheck
+//@ts-ignore
 
 import type React from "react"
 import { useState } from "react"

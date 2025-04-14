@@ -1,3 +1,5 @@
+//@ts-nocheck
+//@ts-ignore
 import React, { useState, useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';

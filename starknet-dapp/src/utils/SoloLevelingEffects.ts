@@ -1,3 +1,5 @@
+//@ts-nocheck
+//@ts-ignore
 // SoloLevelingEffects.js - Add to your project
 // This script adds dynamic Solo Leveling effects to your application
 

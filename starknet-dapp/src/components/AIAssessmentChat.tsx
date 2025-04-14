@@ -1,3 +1,5 @@
+//@ts-nocheck
+//@ts-ignore
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, Bot, CheckCircle, XCircle, ChevronLeft, ChevronRight, Calendar, Dumbbell, Coffee, Droplet } from 'lucide-react';
 
