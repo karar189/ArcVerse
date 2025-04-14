@@ -1,4 +1,12 @@
-import React from 'react';
+"use client"
+
+import React, { useState } from 'react'
+import { 
+  Zap, 
+  TrendingUp, 
+  Award, 
+  Clock 
+} from 'lucide-react'
 
 const MOCK_STAKING_STRATEGIES = [
   {
@@ -8,6 +16,8 @@ const MOCK_STAKING_STRATEGIES = [
     minStake: 10,
     maxStake: 100,
     apy: 5.5,
+    icon: Zap,
+    color: '[#0096FF]'
   },
   {
     id: '2',
@@ -16,193 +26,166 @@ const MOCK_STAKING_STRATEGIES = [
     minStake: 100,
     maxStake: 500,
     apy: 12.5,
+    icon: Award,
+    color: '[#9D4EDD]'
   }
-];
+]
 
 const MOCK_TRANSACTIONS = [
   {
     id: '1',
     type: 'Stake',
-    amount: '50 USDC',
+    amount: '50 GENE',
     date: '2024-04-10',
     status: 'Completed'
   },
   {
     id: '2',
     type: 'Reward',
-    amount: '25 USDC',
+    amount: '25 GENE',
     date: '2024-04-11',
     status: 'Pending'
   }
-];
+]
 
-const StakingPage: React.FC = () => {
-  // Default to dark mode for consistent experience
-  const isDarkMode = true;
+const StakingPage = () => {
+  const [activeStrategy, setActiveStrategy] = useState(null)
 
   return (
-    <div 
-      className={`
-        container 
-        mx-auto 
-        p-6 
-        min-h-screen 
-        transition-colors 
-        duration-300 
-        ease-in-out
-        ${isDarkMode ? 'bg-[#1E1E1E] text-gray-100' : 'bg-white text-gray-900'}
-      `}
-    >
-      <h1 
-        className={`
-          text-3xl 
-          font-bold 
-          mb-6
-          ${isDarkMode ? 'text-blue-400' : 'text-gray-800'}
-        `}
-      >
-        Staking Strategies
-      </h1>
+    <div className="relative min-h-screen bg-[#0A0A1A] text-white overflow-hidden p-6">
+      {/* Background Gradient */}
+      <div className="fixed inset-0 bg-gradient-to-br from-[#0A0A2A] via-[#1A1A4A] to-[#1A2A5A] opacity-100 -z-20"></div>
+
+      {/* Page Header */}
+      <div className="mb-8 flex items-center space-x-3">
+        <TrendingUp className="text-[#0096FF] w-8 h-8" />
+        <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#9D4EDD] to-[#0096FF] tracking-wider">
+          STAKING STRATEGIES
+        </h1>
+      </div>
+
+      {/* Staking Strategies Grid */}
       <div className="grid md:grid-cols-2 gap-6">
         {MOCK_STAKING_STRATEGIES.map(strategy => (
           <div 
             key={strategy.id} 
             className={`
-              shadow-lg 
+              relative
+              bg-[#1A1A3A]/60 
+              backdrop-blur-md 
+              border 
+              border-[#9D4EDD]/20 
               rounded-lg 
               p-6 
+              overflow-hidden
+              group
+              hover:border-[#0096FF]/40
               transition-all 
-              duration-300 
-              hover:shadow-xl
-              ${isDarkMode 
-                ? 'bg-[#2C2C2C] border border-[#3C3C3C] hover:border-blue-700' 
-                : 'bg-white hover:shadow-xl'
+              duration-300
+              ${activeStrategy === strategy.id 
+                ? 'border-[#0096FF]/60 shadow-[0_0_20px_rgba(0,150,255,0.3)]' 
+                : ''
               }
             `}
+            onClick={() => setActiveStrategy(strategy.id)}
           >
-            <h2 
-              className={`
-                text-xl 
-                font-semibold 
-                mb-2
-                ${isDarkMode ? 'text-blue-400' : 'text-gray-800'}
-              `}
-            >
-              {strategy.name}
-            </h2>
-            <p 
-              className={`
-                mb-4
-                ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}
-              `}
-            >
-              {strategy.description}
-            </p>
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <span 
-                  className={`
-                    text-sm
-                    ${isDarkMode ? 'text-gray-500' : 'text-gray-500'}
-                  `}
-                >
-                  Min Stake
-                </span>
-                <p 
-                  className={`
-                    font-medium
-                    ${isDarkMode ? 'text-gray-300' : 'text-gray-800'}
-                  `}
-                >
-                  {strategy.minStake} USDC
-                </p>
+            {/* Corner Border Effect */}
+            <div className="absolute top-0 right-0 w-16 h-16 border-t border-r border-[#9D4EDD]/20 group-hover:border-[#0096FF]/40 transition-all duration-300"></div>
+
+            {/* Header with Icon */}
+            <div className="flex items-center mb-4">
+              <div 
+                className={`
+                  p-3 
+                  rounded-md 
+                  mr-4 
+                  bg-${strategy.color}/10 
+                  text-${strategy.color}
+                `}
+              >
+                <strategy.icon size={24} />
               </div>
               <div>
-                <span 
-                  className={`
-                    text-sm
-                    ${isDarkMode ? 'text-gray-500' : 'text-gray-500'}
-                  `}
-                >
-                  Max Stake
-                </span>
-                <p 
-                  className={`
-                    font-medium
-                    ${isDarkMode ? 'text-gray-300' : 'text-gray-800'}
-                  `}
-                >
-                  {strategy.maxStake} USDC
-                </p>
+                <h2 className="text-xl font-bold text-white">{strategy.name}</h2>
+                <p className="text-[#B8C4E0] text-sm">{strategy.description}</p>
               </div>
             </div>
+
+            {/* Stake Details */}
+            <div className="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <span className="text-sm text-[#B8C4E0]">Min Stake</span>
+                <p className="font-medium text-white">{strategy.minStake} GENE</p>
+              </div>
+              <div>
+                <span className="text-sm text-[#B8C4E0]">Max Stake</span>
+                <p className="font-medium text-white">{strategy.maxStake} GENE</p>
+              </div>
+            </div>
+
+            {/* APY Badge */}
             <div 
               className={`
                 px-3 
                 py-2 
                 rounded 
-                inline-block
-                ${isDarkMode 
-                  ? 'bg-green-900 text-green-400' 
-                  : 'bg-green-100 text-green-800'
-                }
+                inline-block 
+                mb-4
+                bg-${strategy.color}/20 
+                text-${strategy.color}
               `}
             >
               APY: {strategy.apy}%
             </div>
+
+            {/* Stake Button */}
             <button 
               className={`
-                mt-4 
                 w-full 
                 px-4 
                 py-2 
                 rounded 
-                transition-colors 
+                transition-all 
                 duration-300
-                ${isDarkMode 
-                  ? 'bg-blue-700 text-gray-100 hover:bg-blue-600' 
-                  : 'bg-blue-500 text-white hover:bg-blue-600'
-                }
+                bg-[#0A0A1A]/80 
+                backdrop-blur-md 
+                border 
+                border-${strategy.color}/30 
+                text-${strategy.color} 
+                hover:bg-${strategy.color}/10 
+                hover:shadow-[0_0_10px_rgba(0,150,255,0.3)]
+                relative 
+                overflow-hidden
               `}
             >
-              Stake Now
+              <span className="relative z-10">Stake Now</span>
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#0096FF]/10 to-transparent -translate-x-full group-hover:animate-[shine_1.5s_ease_forwards]"></div>
             </button>
           </div>
         ))}
       </div>
-      <div className="mt-8">
-        <h2 
-          className={`
-            text-2xl 
-            font-bold 
-            mb-4
-            ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}
-          `}
-        >
-          Recent Transactions
-        </h2>
+
+      {/* Recent Transactions */}
+      <div className="mt-8 relative">
+        <div className="flex items-center mb-4 space-x-3">
+          <Clock className="text-[#9D4EDD] w-6 h-6" />
+          <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#9D4EDD] to-[#0096FF] tracking-wider">
+            RECENT TRANSACTIONS
+          </h2>
+        </div>
+
         <div 
-          className={`
-            shadow 
+          className="
+            bg-[#1A1A3A]/60 
+            backdrop-blur-md 
+            border 
+            border-[#9D4EDD]/20 
             rounded-lg 
             overflow-hidden
-            transition-colors 
-            duration-300
-            ${isDarkMode 
-              ? 'bg-[#2C2C2C] border border-[#3C3C3C]' 
-              : 'bg-white'
-            }
-          `}
+          "
         >
           <table className="w-full">
-            <thead 
-              className={`
-                ${isDarkMode 
-                  ? 'bg-[#3C3C3C] text-gray-300' 
-                  : 'bg-gray-100 text-gray-700'
-                }
-              `}
-            >
+            <thead className="bg-[#0A0A1A]/60 text-[#B8C4E0]">
               <tr>
                 {['Type', 'Amount', 'Date', 'Status'].map((header) => (
                   <th 
@@ -218,38 +201,17 @@ const StakingPage: React.FC = () => {
               {MOCK_TRANSACTIONS.map(tx => (
                 <tr 
                   key={tx.id} 
-                  className={`
-                    border-b
-                    ${isDarkMode 
-                      ? 'border-[#3C3C3C] hover:bg-[#3C3C3C]' 
-                      : 'border-gray-200 hover:bg-gray-50'
-                    }
-                  `}
+                  className="
+                    border-b 
+                    border-[#9D4EDD]/20 
+                    hover:bg-[#1A1A3A]/40 
+                    transition-colors 
+                    duration-300
+                  "
                 >
-                  <td 
-                    className={`
-                      p-3
-                      ${isDarkMode ? 'text-gray-300' : 'text-gray-800'}
-                    `}
-                  >
-                    {tx.type}
-                  </td>
-                  <td 
-                    className={`
-                      p-3
-                      ${isDarkMode ? 'text-gray-300' : 'text-gray-800'}
-                    `}
-                  >
-                    {tx.amount}
-                  </td>
-                  <td 
-                    className={`
-                      p-3
-                      ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}
-                    `}
-                  >
-                    {tx.date}
-                  </td>
+                  <td className="p-3 text-white">{tx.type}</td>
+                  <td className="p-3 text-[#0096FF]">{tx.amount}</td>
+                  <td className="p-3 text-[#B8C4E0]">{tx.date}</td>
                   <td className="p-3">
                     <span 
                       className={`
@@ -258,13 +220,10 @@ const StakingPage: React.FC = () => {
                         rounded-full 
                         text-xs 
                         font-medium
-                        ${isDarkMode
-                          ? (tx.status === 'Completed' 
-                            ? 'bg-green-900 text-green-400' 
-                            : 'bg-yellow-900 text-yellow-400')
-                          : (tx.status === 'Completed' 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-yellow-100 text-yellow-800')
+                        ${
+                          tx.status === 'Completed'
+                            ? 'bg-[#0096FF]/20 text-[#0096FF]'
+                            : 'bg-[#FFD700]/20 text-[#FFD700]'
                         }
                       `}
                     >
@@ -277,8 +236,17 @@ const StakingPage: React.FC = () => {
           </table>
         </div>
       </div>
-    </div>
-  );
-};
 
-export default StakingPage;
+      {/* Shine Animation */}
+      <style jsx global>{`
+        @keyframes shine {
+          100% {
+            transform: translateX(100%);
+          }
+        }
+      `}</style>
+    </div>
+  )
+}
+
+export default StakingPage

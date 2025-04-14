@@ -1,144 +1,147 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Wallet, Bell, Search } from 'lucide-react';
+"use client"
 
-const Header: React.FC<{ isDarkMode: boolean }> = ({ isDarkMode }) => {
+import React from 'react'
+import { 
+  Wallet, 
+  Bell, 
+  Search, 
+  Menu, 
+  ShoppingCart, 
+  AlertCircle, 
+  Package, 
+  Trophy, 
+  Clock 
+} from 'lucide-react'
+
+// Top Navigation Icon Component
+const TopNavIcon = ({ icon, count = 0, active = false }) => {
   return (
-    <motion.header 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className={`
+    <div className="relative group">
+      <div 
+        className={`
+          text-[#B8C4E0] 
+          hover:text-[#0096FF] 
+          cursor-pointer 
+          transition-colors
+          ${active ? 'text-[#0096FF]' : ''}
+        `}
+      >
+        {icon}
+      </div>
+      {count > 0 && (
+        <div className="absolute -top-1 -right-1 bg-[#FF5555] text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+          {count}
+        </div>
+      )}
+      {/* Hover Indicator */}
+      <div 
+        className="
+          absolute 
+          bottom-[-4px] 
+          left-1/2 
+          transform 
+          -translate-x-1/2 
+          h-[2px] 
+          w-0 
+          bg-[#0096FF] 
+          group-hover:w-full 
+          transition-all 
+          duration-300
+        "
+      ></div>
+    </div>
+  )
+}
+
+const Header = () => {
+  return (
+    <header 
+      className="
         sticky 
         top-0 
         z-50 
-        shadow-md 
         p-4 
         flex 
         justify-between 
-        items-center
-        transition-colors 
-        duration-300 
-        ease-in-out
-        ${isDarkMode 
-          ? 'bg-[#1E1E1E] border-b border-[#2C2C2C]' 
-          : 'bg-white'
-        }
-      `}
+        items-center 
+        border-b 
+        border-[#9D4EDD]/20 
+        bg-[#1A1A3A]/60 
+        backdrop-blur-md
+      "
     >
-      {/* Search Bar */}
-      <div 
-        className={`
-          flex 
-          items-center 
-          rounded-full 
-          px-4 
-          py-2 
-          w-1/3
-          transition-colors 
-          duration-300 
-          ease-in-out
-          ${isDarkMode 
-            ? 'bg-[#2C2C2C] text-gray-300' 
-            : 'bg-gray-100 text-gray-700'
-          }
-        `}
-      >
-        <Search 
-          className={`
-            mr-2
-            ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}
-          `} 
-          size={20} 
-        />
-        <input 
-          type="text" 
-          placeholder="Search in Stark Fitness" 
-          className={`
-            bg-transparent 
-            w-full 
-            focus:outline-none
-            ${isDarkMode ? 'text-gray-300 placeholder-gray-500' : 'text-gray-700'}
-          `}
-        />
+      {/* Left Side - Page Title */}
+      <div className="flex-1 flex items-center">
+        <div className="relative">
+          <span 
+            className="
+              text-transparent 
+              bg-clip-text 
+              bg-gradient-to-r 
+              from-[#9D4EDD] 
+              to-[#0096FF] 
+              tracking-wider 
+              font-bold 
+              text-xl
+            "
+          >
+            DASHBOARD
+          </span>
+          <div 
+            className="
+              absolute 
+              bottom-[-4px] 
+              left-0 
+              w-full 
+              h-[2px] 
+              bg-gradient-to-r 
+              from-[#9D4EDD] 
+              to-[#0096FF]
+            "
+          ></div>
+        </div>
       </div>
 
       {/* Right Side Actions */}
-      <div className="flex items-center space-x-4">
-        {/* Notifications */}
-        <div className="relative">
-          <Bell 
-            className={`
-              cursor-pointer
-              ${isDarkMode 
-                ? 'text-gray-400 hover:text-blue-400' 
-                : 'text-gray-600 hover:text-blue-600'
-              }
-            `} 
-          />
-          <span 
-            className={`
-              absolute 
-              -top-2 
-              -right-2 
-              bg-red-500 
-              text-white 
-              text-xs 
-              rounded-full 
-              w-4 
-              h-4 
-              flex 
-              items-center 
-              justify-center
-            `}
-          >
-            3
-          </span>
+      <div className="flex items-center space-x-6">
+        {/* Search and Notifications */}
+        <div className="flex items-center space-x-4 mr-4">
+          <TopNavIcon icon={<Search size={20} />} />
+          <TopNavIcon icon={<Bell size={20} />} count={3} />
         </div>
 
-        {/* Wallet Connection */}
-        <button 
-          className={`
+        {/* Navigation Icons */}
+        <div className="flex space-x-6">
+          <TopNavIcon icon={<AlertCircle size={20} />} count={1} />
+          <TopNavIcon icon={<Package size={20} />} count={2} />
+          <TopNavIcon icon={<ShoppingCart size={20} />} />
+          <TopNavIcon icon={<Trophy size={20} />} />
+          <TopNavIcon icon={<Clock size={20} />} />
+        </div>
+
+        {/* Wallet / Username */}
+        <div 
+          className="
             flex 
             items-center 
             space-x-2 
+            text-[#B8C4E0] 
+            bg-[#0A0A1A]/60 
+            backdrop-blur-md
+            border 
+            border-[#9D4EDD]/20 
+            rounded-full 
             px-4 
             py-2 
-            rounded-full 
-            transition
-            ${isDarkMode 
-              ? 'bg-blue-700 text-gray-100 hover:bg-blue-600' 
-              : 'bg-blue-500 text-white hover:bg-blue-600'
-            }
-          `}
+            ml-4
+          "
         >
-          <Wallet size={20} />
-          <span>Connect Wallet</span>
-        </button>
-
-        {/* User Avatar */}
-        <div 
-          className={`
-            w-10 
-            h-10 
-            rounded-full 
-            flex 
-            items-center 
-            justify-center 
-            font-bold 
-            cursor-pointer 
-            transition-all 
-            duration-300
-            ${isDarkMode 
-              ? 'bg-[#2C2C2C] text-blue-400 hover:bg-[#3C3C3C]' 
-              : 'bg-blue-200 text-blue-800 hover:bg-blue-300'
-            }
-          `}
-        >
-          <span>SW</span>
+          <Wallet size={16} className="text-[#9D4EDD]" />
+          <span className="text-sm tracking-wider">JAGYA76...</span>
         </div>
       </div>
-    </motion.header>
-  );
-};
+    </header>
+  )
+}
 
-export default Header;
+export default Header

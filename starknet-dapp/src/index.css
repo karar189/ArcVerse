@@ -1,128 +1,414 @@
 @import "tailwindcss";
 
-@import "base";
-@import "components";
-@import "utilities";
-
-/* Solo Leveling Inspired Dark Theme */
+/* Solo Leveling & Dungeon-Inspired Dark Theme */
 :root {
-  /* Dark color palette inspired by Solo Leveling's dark and intense aesthetic */
-  --color-background-primary: #121212;
-  --color-background-secondary: #1E1E1E;
-  --color-text-primary: #E0E0E0;
-  --color-text-secondary: #9E9E9E;
-  --color-accent-primary: #4A90E2;  /* Reminiscent of hunter/system UI blue */
-  --color-accent-secondary: #FF4500;  /* Intense orange-red for highlights */
-  --color-border: #2C2C2C;
+  /* Main Colors - Dark dungeon palette with Solo Leveling blue accents */
+  --color-bg-primary: #0d1117;
+  --color-bg-secondary: #141920;
+  --color-bg-tertiary: #1c232e;
   
-  /* Shadows and depth inspired by manhwa's dramatic styling */
-  --shadow-elevation-1: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --shadow-elevation-2: 0 10px 15px rgba(0, 0, 0, 0.2);
+  /* Text Colors */
+  --color-text-primary: #e6edf3;
+  --color-text-secondary: #7d8590;
+  
+  /* Accent Colors - Solo Leveling inspired */
+  --color-accent-blue: #4290e2; /* Solo Leveling UI blue */
+  --color-accent-dark-blue: #1d3b5f; /* Darker blue for depth */
+  --color-accent-purple: #6a4bc4; /* For magical elements */
+  --color-accent-red: #e45555; /* For danger/warning */
+  
+  /* Border Colors */
+  --color-border: #232a36;
+  
+  /* Glow Effects */
+  --glow-blue: 0 0 10px rgba(66, 144, 226, 0.7); /* Solo Leveling blue glow */
+  --glow-purple: 0 0 10px rgba(106, 75, 196, 0.7);
+  --glow-red: 0 0 10px rgba(228, 85, 85, 0.7);
 }
 
+/* Global Styles */
 body {
-  background-color: var(--color-background-primary);
-  color: var(--color-text-primary);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  @apply bg-[#0d1117] text-[#e6edf3];
+  font-family: 'Inter', 'Roboto Mono', monospace;
+  position: relative;
+  overflow-x: hidden;
 }
 
-/* Global Scroll Bar Styling */
+/* Solo Leveling Dungeon Background */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url('https://images.unsplash.com/photo-1534972195531-d756b9bfa9f2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.15;
+  z-index: -2;
+}
+
+/* Dungeon Overlay with Blue Tint - Solo Leveling style */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    135deg,
+    rgba(13, 17, 23, 0.85) 0%,
+    rgba(29, 59, 95, 0.85) 100%
+  );
+  z-index: -1;
+}
+
+/* Add magical particle effects */
+.particle {
+  position: fixed;
+  width: 3px;
+  height: 3px;
+  background-color: rgba(66, 144, 226, 0.6);
+  border-radius: 50%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: float 3s infinite ease-in-out;
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  @apply tracking-wider font-bold;
+  letter-spacing: 0.05em;
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-background-secondary);
+  @apply bg-[#141920];
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-accent-primary);
+  background: #4290e2;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-accent-secondary);
+  background: #5aa0e9;
 }
 
-/* Custom Selection */
-::selection {
-  background-color: var(--color-accent-primary);
-  color: var(--color-background-primary);
+/* Status Card - Solo Leveling style */
+.status-card {
+  @apply bg-[#141920]/80 backdrop-blur-sm border border-[#232a36] rounded-lg p-4 transition-all relative overflow-hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
-/* Global Typography */
-h1, h2, h3, h4, h5, h6 {
-  color: var(--color-text-primary);
-  font-weight: 700;
+.status-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, transparent 0%, rgba(66, 144, 226, 0.05) 100%);
+  z-index: 0;
 }
 
-/* Input Styles */
-input, textarea, select {
-  background-color: var(--color-background-secondary);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  transition: all 0.3s ease;
-}
-
-input:focus, textarea:focus, select:focus {
-  border-color: var(--color-accent-primary);
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
-}
-
-/* Button Styles */
-.btn-primary {
-  background-color: var(--color-accent-primary);
-  color: var(--color-background-primary);
-  transition: all 0.3s ease;
-}
-
-.btn-primary:hover {
-  background-color: var(--color-accent-secondary);
+.status-card:hover {
+  @apply border-[#4290e2]/30;
+  box-shadow: 0 4px 30px rgba(66, 144, 226, 0.2);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-elevation-2);
 }
 
-/* Card and Container Styles */
-.card {
-  background-color: var(--color-background-secondary);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-elevation-1);
+/* Dungeon Button */
+.dungeon-button {
+  @apply bg-[#1c232e]/80 backdrop-blur-sm border border-[#232a36] rounded-md px-4 py-2 transition-all relative text-sm tracking-wider;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.dungeon-button.primary {
+  @apply border-[#4290e2]/30 text-[#4290e2] hover:bg-[#1d3b5f]/60;
+}
+
+.dungeon-button.primary:hover {
+  box-shadow: 0 2px 10px rgba(66, 144, 226, 0.3);
+}
+
+.dungeon-button.secondary {
+  @apply border-[#232a36] text-[#7d8590] hover:bg-[#232a36]/60;
+}
+
+/* Solo Leveling Progress Bar */
+.sl-progress-bar {
+  @apply relative h-4 bg-[#1c232e] rounded-full overflow-hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.sl-progress-bar .bar {
+  @apply absolute top-0 left-0 h-full;
+  background: linear-gradient(90deg, #4290e2, #6a4bc4);
+  border-radius: inherit;
+  transition: width 0.5s ease;
+}
+
+.sl-progress-bar .bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 100%
+  );
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Status Text */
+.status-text {
+  @apply text-[#e6edf3] font-medium;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.status-text.level {
+  @apply text-[#4290e2] font-bold;
+  text-shadow: 0 0 5px rgba(66, 144, 226, 0.5);
+}
+
+.status-text.skill {
+  @apply text-[#6a4bc4] font-bold;
+  text-shadow: 0 0 5px rgba(106, 75, 196, 0.5);
+}
+
+.status-text.stat {
+  @apply text-[#e6edf3] font-bold;
+}
+
+/* Glowing Text Effect - for important stats */
+.glow-text-blue {
+  color: #4290e2;
+  text-shadow: 0 0 5px rgba(66, 144, 226, 0.7);
+}
+
+.glow-text-purple {
+  color: #6a4bc4;
+  text-shadow: 0 0 5px rgba(106, 75, 196, 0.7);
+}
+
+.glow-text-red {
+  color: #e45555;
+  text-shadow: 0 0 5px rgba(228, 85, 85, 0.7);
+}
+
+/* Inventory Grid - Solo Leveling style */
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 0.5rem;
+}
+
+.inventory-slot {
+  @apply bg-[#1c232e]/60 backdrop-blur-sm border border-[#232a36] rounded-md aspect-square flex items-center justify-center relative;
+  transition: all 0.2s ease;
+}
+
+.inventory-slot:hover {
+  @apply border-[#4290e2]/50;
+  box-shadow: 0 0 10px rgba(66, 144, 226, 0.3);
+}
+
+.inventory-slot.filled {
+  @apply border-[#4290e2]/30;
+}
+
+.inventory-slot.legendary {
+  @apply border-[#e45555]/30;
+  box-shadow: 0 0 5px rgba(228, 85, 85, 0.3);
+}
+
+/* Dungeon Map Element */
+.dungeon-map {
+  @apply bg-[#141920]/80 backdrop-blur-sm border border-[#232a36] rounded-lg p-4 relative;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.dungeon-map::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234290e2' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.3;
+  z-index: 0;
+}
+
+/* Scanlines Effect - gives CRT dungeon system vibe */
+.scanlines {
+  position: relative;
+  overflow: hidden;
+}
+
+.scanlines::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0.03;
+  background: linear-gradient(
+    to bottom,
+    transparent 50%,
+    rgba(0, 0, 0, 0.5) 51%,
+    transparent 51%
+  );
+  background-size: 100% 4px;
+  animation: scanlines 0.2s linear infinite;
+}
+
+@keyframes scanlines {
+  0% { transform: translateY(0) }
+  100% { transform: translateY(4px) }
+}
+
+/* Skill Effect Animation */
+.skill-effect {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.skill-effect::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  background: conic-gradient(from 0deg, #4290e2, #6a4bc4, #4290e2);
+  opacity: 0.7;
+  animation: rotate 2s linear infinite;
+}
+
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.skill-active .skill-effect {
+  opacity: 1;
+}
+
+/* Hexagon Shape for Skills - Solo Leveling style */
+.hexagon {
+  position: relative;
+  width: 60px;
+  height: 70px;
+  background: #1c232e;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.3s ease;
 }
 
-.card:hover {
-  box-shadow: var(--shadow-elevation-2);
-  transform: translateY(-5px);
+.hexagon::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  background: #141920;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  z-index: 1;
 }
 
-/* Utility Classes for Dark Theme */
-.bg-dark {
-  background-color: var(--color-background-primary);
+.hexagon::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, transparent 0%, rgba(66, 144, 226, 0.1) 100%);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  z-index: 1;
 }
 
-.bg-dark-secondary {
-  background-color: var(--color-background-secondary);
+.hexagon > * {
+  position: relative;
+  z-index: 2;
 }
 
-.text-accent {
-  color: var(--color-accent-primary);
+.hexagon.active {
+  box-shadow: 0 0 15px rgba(66, 144, 226, 0.7);
 }
 
-.text-accent-secondary {
-  color: var(--color-accent-secondary);
+.hexagon.active::before {
+  background: #1d3b5f;
 }
 
-/* Glowing Effect Utility */
-.glow {
-  animation: glow 2s ease-in-out infinite alternate;
+/* Glowing Border Animation */
+.glow-border {
+  position: relative;
 }
 
-@keyframes glow {
-  from {
-    box-shadow: 0 0 10px rgba(74, 144, 226, 0.4);
-  }
-  to {
-    box-shadow: 0 0 20px rgba(74, 144, 226, 0.8);
-  }
+.glow-border::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  background: linear-gradient(90deg, #4290e2, #6a4bc4, #4290e2);
+  border-radius: inherit;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  animation: borderRotate 3s linear infinite;
 }
+
+@keyframes borderRotate {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+.glow-border:hover::after {
+  opacity: 1;
+}
+
+/* Create floating particles on page load */

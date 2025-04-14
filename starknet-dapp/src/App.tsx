@@ -21,8 +21,8 @@ const App: React.FC = () => {
     <StarknetProvider>
     <MainLayout>
       <Routes>
-      <Route path="/" element={<AuthPage />} />
-      <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/" element={<AuthPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/workouts" element={<WorkoutsPage />} />
         <Route path="/staking" element={<StakingPage />} />
         <Route path="/profile" element={<ProfilePage />} />
@@ -30,8 +30,8 @@ const App: React.FC = () => {
         <Route 
           path="*" 
           element={
-            <div className="text-center text-2xl text-gray-500 mt-20">
-              Page Not Found
+            <div className="text-center text-2xl text-cyan-400 mt-20 tracking-wider">
+              PAGE NOT FOUND
             </div>
           } 
         />
