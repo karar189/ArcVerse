@@ -14,6 +14,7 @@ import ProfilePage from './pages/ProfilePage';
 import AuthPage from './pages/AuthPage';
 
 import AIAssessmentChat from './components/AIAssessmentChat';
+import ChallengeTracker from './pages/ChallengeTracker';
 
 // App Component
 const App: React.FC = () => {
@@ -27,6 +28,7 @@ const App: React.FC = () => {
         <Route path="/staking" element={<StakingPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/assessment" element={<AIAssessmentChat />} />
+        <Route path="/challenge-tracker/:challengeId" element={<ChallengeTracker />} />
         <Route 
           path="*" 
           element={

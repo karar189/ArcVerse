@@ -22,6 +22,8 @@ import {
   Coffee,
 } from "lucide-react"
 
+import { useNavigate } from 'react-router-dom'
+
 // Futuristic Background Components
 const HexGrid = () => (
   <svg className="absolute inset-0 w-full h-full -z-10 opacity-10" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -131,21 +133,21 @@ const MOCK_TRANSACTIONS = [
   {
     id: "1",
     type: "Stake",
-    amount: "50 GENE",
+    amount: "50 AURA",
     date: "2024-04-10",
     status: "Completed",
   },
   {
     id: "2",
     type: "Reward",
-    amount: "25 GENE",
+    amount: "25 AURA",
     date: "2024-04-11",
     status: "Pending",
   },
   {
     id: "3",
     type: "Workout",
-    amount: "15 GENE",
+    amount: "15 AURA",
     date: "2024-04-12",
     status: "Completed",
   },
@@ -186,8 +188,8 @@ const MOCK_DAILY_ACTIVITIES = [
   },
 ]
 
-// Generate last 30 days of activity data for heatmap
-const generateActivityData = () => {
+// AURArate last 30 days of activity data for heatmap
+const AURArateActivityData = () => {
   const data = []
   const today = new Date()
 
@@ -217,7 +219,7 @@ const generateActivityData = () => {
 
   return data
 }
-const ACTIVITY_DATA = generateActivityData()
+const ACTIVITY_DATA = AURArateActivityData()
 
 // Default exercise plan for days that don't have data
 const DEFAULT_EXERCISE_PLAN = {
@@ -238,14 +240,15 @@ const DEFAULT_EXERCISE_PLAN = {
 const ChallengeCard = ({ challenge }: { challenge: any }) => {
   const [showModal, setShowModal] = useState(false)
   const [completedActivities, setCompletedActivities] = useState<Record<string, Record<string, boolean>>>({})
+  const navigate = useNavigate()
 
   // Get current day of week for default tab
   const daysOfWeek = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
   const today = daysOfWeek[new Date().getDay()]
   const [activeDay, setActiveDay] = useState(today)
 
-  // Generate a random transaction hash if none exists
-  const generateTxHash = () => {
+  // AURArate a random transaction hash if none exists
+  const AURArateTxHash = () => {
     const chars = "0123456789abcdef"
     let hash = "0x"
     for (let i = 0; i < 64; i++) {
@@ -265,13 +268,36 @@ const ChallengeCard = ({ challenge }: { challenge: any }) => {
     }))
   }
 
+  // Replace the markComplete function with this
+const redirectToTracker = (activityType, exerciseName) => {
+  // Map the exercise name to its type for the tracker
+  const exerciseTypeMap = {
+    'Bench Press': 'bench_press',
+    'Squats': 'squats',
+    'Push-ups': 'pushup',
+    'Bicep Curl': 'bicep_curl',
+    'Pull-ups': 'pullups'
+  }
+  
+  // Get the exercise type from the map or use a default
+  const exerciseType = exerciseTypeMap[exerciseName] || 'bicep_curl'
+  
+  // Navigate to the tracker with challenge ID and activity type
+  navigate(`/challenge-tracker/${challenge.id}?activity=${exerciseType}`, {
+    state: { 
+      challengeName: challenge.title,
+      exerciseName: exerciseName
+    }
+  })
+}
+
   // Check if activity is completed
   const isCompleted = (day: string, activityType: string, activityName: string) => {
     return completedActivities[day]?.[`${activityType}-${activityName}`] || false
   }
 
   // Always show "Yes" for staked and active, and use a transaction hash
-  const txHash = challenge.transactionHash || generateTxHash()
+  const txHash = challenge.transactionHash || AURArateTxHash()
 
   // Ensure exercise plan exists for the active day
   const getExercisePlanForDay = (day) => {
@@ -454,18 +480,18 @@ const ChallengeCard = ({ challenge }: { challenge: any }) => {
                                 <p className="text-[#B8C4E0] text-sm">{sets}</p>
                               </div>
                               <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  markComplete(activeDay, "workout", exercise)
-                                }}
-                                className={`px-4 py-1.5 rounded-md text-sm font-medium ${
-                                  isCompleted(activeDay, "workout", exercise)
-                                    ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                                    : "bg-[#0A0A1A] text-[#B8C4E0] border border-[#9D4EDD]/30 hover:bg-[#1A0A2F]"
-                                }`}
-                              >
-                                {isCompleted(activeDay, "workout", exercise) ? "Done ✓" : "Complete"}
-                              </button>
+  onClick={(e) => {
+    e.stopPropagation()
+    redirectToTracker("workout", exercise)
+  }}
+  className={`px-4 py-1.5 rounded-md text-sm font-medium ${
+    isCompleted(activeDay, "workout", exercise)
+      ? "bg-green-500/20 text-green-400 border border-green-500/30"
+      : "bg-[#0A0A1A] text-[#B8C4E0] border border-[#9D4EDD]/30 hover:bg-[#1A0A2F]"
+  }`}
+>
+  {isCompleted(activeDay, "workout", exercise) ? "Done ✓" : "Complete"}
+</button>
                             </div>
                           </div>
                         ))}
@@ -700,6 +726,7 @@ const ChallengeCard = ({ challenge }: { challenge: any }) => {
           </div>
         </div>
       )}
+      
     </>
   )
 }
@@ -895,16 +922,16 @@ const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* GENE BALANCE CARD */}
+          {/* AURA BALANCE CARD */}
           <div className="relative bg-[#1A1A3A]/60 backdrop-blur-md border border-[#9D4EDD]/20 rounded-lg p-5 hover:border-[#9D4EDD]/40 transition-all duration-300 overflow-hidden group">
             <div className="absolute top-0 right-0 w-16 h-16 border-t border-r border-[#9D4EDD]/20 group-hover:border-[#9D4EDD]/40 transition-all duration-300"></div>
 
-            <CardHeader title="GENE BALANCE" icon={<DollarSign size={18} />} color="[#9D4EDD]" />
+            <CardHeader title="AURA BALANCE" icon={<DollarSign size={18} />} color="[#9D4EDD]" />
 
             <div className="mt-4 flex flex-col items-center">
               <div className="relative">
                 <span className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#9D4EDD] to-[#0096FF]">
-                  {MOCK_USER.totalStaked} GENE
+                  {MOCK_USER.totalStaked} AURA
                 </span>
                 <div className="absolute -right-4 -top-1 w-2 h-6 bg-[#9D4EDD]/30 animate-pulse"></div>
               </div>
@@ -913,11 +940,11 @@ const DashboardPage: React.FC = () => {
 
             <div className="mt-6 grid grid-cols-2 gap-3">
               <button className="bg-[#0A0A1A]/80 backdrop-blur-md border border-[#9D4EDD]/30 text-[#9D4EDD] px-3 py-2 rounded-md hover:bg-[#1A0A2F] transition-colors tracking-wider text-sm group-hover:shadow-[0_0_10px_rgba(157,78,221,0.3)] relative overflow-hidden">
-                <span className="relative z-10">STAKE GENE</span>
+                <span className="relative z-10">STAKE AURA</span>
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#9D4EDD]/10 to-transparent -translate-x-full group-hover:animate-[shine_1.5s_ease_forwards]"></div>
               </button>
               <button className="bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0A0A1A] text-[#B8C4E0] px-3 py-2 rounded-md hover:bg-[#0A1A2F] transition-colors tracking-wider text-sm">
-                GET GENE
+                GET AURA
               </button>
             </div>
           </div>
@@ -933,25 +960,25 @@ const DashboardPage: React.FC = () => {
             <div className="bg-[#0A0A1A]/60 rounded-lg p-4 border border-[#9D4EDD]/10">
               <div className="text-sm text-[#B8C4E0] mb-1">Initial Staked</div>
               <div className="text-xl font-bold text-white">
-                {MOCK_USER.initialStaked} <span className="text-[#9D4EDD]">GENE</span>
+                {MOCK_USER.initialStaked} <span className="text-[#9D4EDD]">AURA</span>
               </div>
               <div className="mt-2 text-xs text-[#B8C4E0]">Staked on 2024-03-01</div>
             </div>
 
             <div className="bg-[#0A0A1A]/60 rounded-lg p-4 border border-[#9D4EDD]/10">
-              <div className="text-sm text-[#B8C4E0] mb-1">Total APY Generated</div>
+              <div className="text-sm text-[#B8C4E0] mb-1">Total APY AURArated</div>
               <div className="text-xl font-bold text-white">
                 {MOCK_USER.apy}% <span className="text-[#0096FF]">APY</span>
               </div>
               <div className="mt-2 text-xs text-[#B8C4E0]">
-                +{MOCK_USER.totalStaked - MOCK_USER.initialStaked} GENE earned
+                +{MOCK_USER.totalStaked - MOCK_USER.initialStaked} AURA earned
               </div>
             </div>
 
             <div className="bg-[#0A0A1A]/60 rounded-lg p-4 border border-[#9D4EDD]/10">
               <div className="text-sm text-[#B8C4E0] mb-1">Penalties</div>
               <div className="text-xl font-bold text-[#FF5555]">
-                {MOCK_USER.penalties} <span className="text-white">GENE</span>
+                {MOCK_USER.penalties} <span className="text-white">AURA</span>
               </div>
               <div className="flex items-center mt-2 text-xs text-[#B8C4E0]">
                 <AlertTriangle size={12} className="text-[#FF5555] mr-1" />
