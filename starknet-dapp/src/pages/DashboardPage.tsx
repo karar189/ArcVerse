@@ -1,5 +1,3 @@
-"use client"
-
 //@ts-nocheck
 //@ts-ignore
 import type React from "react"
@@ -459,44 +457,75 @@ const redirectToTracker = (activityType, exerciseName) => {
                 return (
                   <div className="space-y-8">
                     {/* Workout section */}
-                    <div className="space-y-4">
-                      <h4 className="text-lg font-medium text-[#0096FF] flex items-center">
-                        <Dumbbell className="w-5 h-5 mr-2" />
-                        Workout
-                      </h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {Object.entries(dayPlan.workout).map(([exercise, sets]) => (
-                          <div
-                            key={exercise}
-                            className={`bg-[#1A1A3A]/40 rounded-md p-4 border ${
-                              isCompleted(activeDay, "workout", exercise)
-                                ? "border-green-500/50"
-                                : "border-[#9D4EDD]/20"
-                            }`}
-                          >
-                            <div className="flex justify-between items-center">
-                              <div>
-                                <p className="text-[#E6EDF3] font-medium">{exercise}</p>
-                                <p className="text-[#B8C4E0] text-sm">{sets}</p>
-                              </div>
-                              <button
-  onClick={(e) => {
-    e.stopPropagation()
-    redirectToTracker("workout", exercise)
-  }}
-  className={`px-4 py-1.5 rounded-md text-sm font-medium ${
-    isCompleted(activeDay, "workout", exercise)
-      ? "bg-green-500/20 text-green-400 border border-green-500/30"
-      : "bg-[#0A0A1A] text-[#B8C4E0] border border-[#9D4EDD]/30 hover:bg-[#1A0A2F]"
-  }`}
->
-  {isCompleted(activeDay, "workout", exercise) ? "Done ✓" : "Complete"}
-</button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                {/* Workout section */}
+<div className="space-y-4">
+  <h4 className="text-lg font-medium text-[#0096FF] flex items-center">
+    <Dumbbell className="w-5 h-5 mr-2" />
+    Workout
+  </h4>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {/* Fixed Bicep Curl Exercise (always shown regardless of plan) */}
+    <div
+      className={`bg-[#1A1A3A]/40 rounded-md p-4 border ${
+        isCompleted(activeDay, "workout", "Bicep Curl")
+          ? "border-green-500/50"
+          : "border-[#9D4EDD]/20"
+      }`}
+    >
+      <div className="flex justify-between items-center">
+        <div>
+          <p className="text-[#E6EDF3] font-medium">Bicep Curl</p>
+          <p className="text-[#B8C4E0] text-sm">3 sets x 12 reps</p>
+        </div>
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            redirectToTracker("workout", "Bicep Curl")
+          }}
+          className={`px-4 py-1.5 rounded-md text-sm font-medium ${
+            isCompleted(activeDay, "workout", "Bicep Curl")
+              ? "bg-green-500/20 text-green-400 border border-green-500/30"
+              : "bg-[#0A0A1A] text-[#B8C4E0] border border-[#9D4EDD]/30 hover:bg-[#1A0A2F]"
+          }`}
+        >
+          {isCompleted(activeDay, "workout", "Bicep Curl") ? "Done ✓" : "Complete"}
+        </button>
+      </div>
+    </div>
+    
+    {/* Dynamic exercises from the plan */}
+    {Object.entries(dayPlan.workout).map(([exercise, sets]) => (
+      <div
+        key={exercise}
+        className={`bg-[#1A1A3A]/40 rounded-md p-4 border ${
+          isCompleted(activeDay, "workout", exercise)
+            ? "border-green-500/50"
+            : "border-[#9D4EDD]/20"
+        }`}
+      >
+        <div className="flex justify-between items-center">
+          <div>
+            <p className="text-[#E6EDF3] font-medium">{exercise}</p>
+            <p className="text-[#B8C4E0] text-sm">{sets}</p>
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              redirectToTracker("workout", exercise)
+            }}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium ${
+              isCompleted(activeDay, "workout", exercise)
+                ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                : "bg-[#0A0A1A] text-[#B8C4E0] border border-[#9D4EDD]/30 hover:bg-[#1A0A2F]"
+            }`}
+          >
+            {isCompleted(activeDay, "workout", exercise) ? "Done ✓" : "Complete"}
+          </button>
+        </div>
+      </div>
+    ))}
+  </div>
+</div>
 
                     {/* Cardio section */}
                     <div className="space-y-4">

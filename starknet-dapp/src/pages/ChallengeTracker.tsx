@@ -281,38 +281,38 @@ const ChallengeTracker = () => {
   }, [isTrackingActive, elapsedTime])
 
   // Camera controls
-  const startCamera = async () => {
-    const video = videoRef.current
-    if (!video) return
+//   const startCamera = async () => {
+//     const video = videoRef.current
+//     if (!video) return
     
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true })
-      video.srcObject = stream
-      await video.play()
+//     try {
+//       const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+//       video.srcObject = stream
+//       await video.play()
       
-      const process = async () => {
-        if (poseRef.current && video.videoWidth > 0 && isTrackingActive) {
-          await poseRef.current.send({ image: video })
-        }
-        if (isTrackingActive) {
-          requestAnimationFrame(process)
-        }
-      }
+//       const process = async () => {
+//         if (poseRef.current && video.videoWidth > 0 && isTrackingActive) {
+//           await poseRef.current.send({ image: video })
+//         }
+//         if (isTrackingActive) {
+//           requestAnimationFrame(process)
+//         }
+//       }
       
-      requestAnimationFrame(process)
-    } catch (error) {
-      console.error('Error starting camera:', error)
-    }
-  }
+//       requestAnimationFrame(process)
+//     } catch (error) {
+//       console.error('Error starting camera:', error)
+//     }
+//   }
 
-  const stopCamera = () => {
-    const video = videoRef.current
-    if (!video || !video.srcObject) return
+//   const stopCamera = () => {
+//     const video = videoRef.current
+//     if (!video || !video.srcObject) return
     
-    const tracks = video.srcObject.getTracks()
-    tracks.forEach(track => track.stop())
-    video.srcObject = null
-  }
+//     const tracks = video.srcObject.getTracks()
+//     tracks.forEach(track => track.stop())
+//     video.srcObject = null
+//   }
 
   // MediaPipe results handler
   const onResults = (results) => {
@@ -369,194 +369,385 @@ const ChallengeTracker = () => {
   }
 
   // Exercise tracking logic
-  const handleExerciseLogic = (exercise, keypoints, ctx) => {
-    const get = (index) => keypoints[index]
-    let angle = 0
+// Updated handleExerciseLogic function
+// Here's the complete handleExerciseLogic function fix:
+
+const handleExerciseLogic = (exercise, keypoints, ctx) => {
+    const get = (index) => keypoints[index];
+    let angle = 0;
+    
+    // Initialize stageRef if not initialized
+    if (stageRef.current === null) {
+      stageRef.current = 'down';
+    }
     
     switch (exercise) {
       case 'bicep_curl': {
-        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER)
-        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW)
-        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST)
+        // Get key points for bicep curl
+        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER);
+        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW);
+        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST);
         
-        angle = getAngle(shoulder, elbow, wrist)
+        // Make sure all required points are detected
+        if (!shoulder || !elbow || !wrist) {
+          return;
+        }
         
-        // Display angle on canvas
-        ctx.fillStyle = '#FFFF00'
-        ctx.font = '18px Arial'
+        // Calculate angle
+        angle = getAngle(shoulder, elbow, wrist);
+        
+        // Display angle on canvas with more visibility
+        ctx.fillStyle = '#FFFF00';
+        ctx.font = 'bold 20px Arial';
         ctx.fillText(
           `Angle: ${Math.round(angle)}°`, 
           elbow.x * ctx.canvas.width + 30, 
           elbow.y * ctx.canvas.height - 10
-        )
+        );
         
-        // Check for rep completion
-        if (angle > 150) stageRef.current = 'down'
-        if (angle < 40 && stageRef.current === 'down') {
-          stageRef.current = 'up'
-          const newCount = count + 1
-          setCount(newCount)
-          
-          // Check if set is complete
-          if (newCount % exerciseTypes[exercise].targetReps === 0) {
-            const newSets = sets + 1
-            setSets(newSets)
-            
-            // Reset count for next set
-            setCount(0)
-            
-            // If all sets are complete, show completion modal
-            if (newSets >= exerciseTypes[exercise].targetSets) {
-              handleCompleteChallenge()
-            }
-          }
+        // Only transition to 'down' if we're currently in 'up' state
+        if (angle > 130 && stageRef.current === 'up') {
+          stageRef.current = 'down';
         }
-        break
+        
+        // Only count reps when transitioning from down to up
+        if (angle < 70 && stageRef.current === 'down') {
+          stageRef.current = 'up';
+          
+          // Use functional updates to avoid race conditions
+          setCount(prevCount => {
+            const newCount = prevCount + 1;
+            
+            // Display feedback for successful rep
+            ctx.fillStyle = '#00FF00';
+            ctx.font = 'bold 28px Arial';
+            ctx.fillText('Rep Counted!', ctx.canvas.width / 2, 100);
+            
+            // Check if set is complete
+            if (newCount % exerciseTypes[exercise].targetReps === 0) {
+              // Use functional updates for sets as well
+              setSets(prevSets => {
+                const newSets = prevSets + 1;
+                
+                // Display set completion
+                ctx.fillStyle = '#00FFFF';
+                ctx.font = 'bold 32px Arial';
+                ctx.fillText('Set Complete!', ctx.canvas.width / 2, 150);
+                
+                // If all sets are complete, show completion modal
+                if (newSets >= exerciseTypes[exercise].targetSets) {
+                  // We need to use setTimeout to avoid state update issues
+                  setTimeout(() => {
+                    handleCompleteChallenge();
+                  }, 0);
+                }
+                
+                return newSets;
+              });
+              
+              // Use setTimeout to separate the count reset from the sets increment
+              // This avoids React batching issues
+              setTimeout(() => {
+                setCount(0);
+              }, 0);
+            }
+            
+            return newCount;
+          });
+        }
+        break;
       }
       
       case 'pushup': {
         // Simplified pushup detection using elbow angle
-        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER)
-        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW)
-        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST)
+        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER);
+        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW);
+        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST);
         
-        angle = getAngle(shoulder, elbow, wrist)
+        if (!shoulder || !elbow || !wrist) return;
         
-        ctx.fillStyle = '#FFFF00'
-        ctx.font = '18px Arial'
+        angle = getAngle(shoulder, elbow, wrist);
+        
+        ctx.fillStyle = '#FFFF00';
+        ctx.font = '18px Arial';
         ctx.fillText(
           `Angle: ${Math.round(angle)}°`, 
           elbow.x * ctx.canvas.width + 30, 
           elbow.y * ctx.canvas.height - 10
-        )
+        );
         
-        if (angle > 160) stageRef.current = 'up'
+        // Only transition to 'up' if we're currently in 'down' state
+        if (angle > 160 && stageRef.current === 'down') stageRef.current = 'up';
+        
+        // Only transition to 'down' if we're currently in 'up' state
         if (angle < 80 && stageRef.current === 'up') {
-          stageRef.current = 'down'
-          const newCount = count + 1
-          setCount(newCount)
+          stageRef.current = 'down';
           
-          if (newCount % exerciseTypes[exercise].targetReps === 0) {
-            const newSets = sets + 1
-            setSets(newSets)
-            setCount(0)
+          // Use functional updates for consistent state
+          setCount(prevCount => {
+            const newCount = prevCount + 1;
             
-            if (newSets >= exerciseTypes[exercise].targetSets) {
-              handleCompleteChallenge()
+            // Check if set is complete
+            if (newCount % exerciseTypes[exercise].targetReps === 0) {
+              setSets(prevSets => {
+                const newSets = prevSets + 1;
+                
+                // If all sets are complete, show completion modal
+                if (newSets >= exerciseTypes[exercise].targetSets) {
+                  setTimeout(() => {
+                    handleCompleteChallenge();
+                  }, 0);
+                }
+                
+                return newSets;
+              });
+              
+              // Use setTimeout to separate the count reset
+              setTimeout(() => {
+                setCount(0);
+              }, 0);
             }
-          }
+            
+            return newCount;
+          });
         }
-        break
+        break;
       }
       
       case 'pullups': {
-        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER)
-        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW)
-        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST)
+        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER);
+        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW);
+        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST);
         
-        angle = getAngle(shoulder, elbow, wrist)
+        if (!shoulder || !elbow || !wrist) return;
         
-        ctx.fillStyle = '#FFFF00'
-        ctx.font = '18px Arial'
+        angle = getAngle(shoulder, elbow, wrist);
+        
+        ctx.fillStyle = '#FFFF00';
+        ctx.font = '18px Arial';
         ctx.fillText(
           `Angle: ${Math.round(angle)}°`, 
           elbow.x * ctx.canvas.width + 30, 
           elbow.y * ctx.canvas.height - 10
-        )
+        );
         
-        if (angle > 160) stageRef.current = 'down'
-        if (angle < 60 && stageRef.current === 'down') {
-          stageRef.current = 'up'
-          const newCount = count + 1
-          setCount(newCount)
+        // Only transition to 'down' if we're currently in 'up' state
+        if (angle > 160 && stageRef.current === 'up') stageRef.current = 'down';
+        
+        // Only transition to 'up' if we're currently in 'down' state
+        if (angle < 40 && stageRef.current === 'down') {
+          stageRef.current = 'up';
           
-          if (newCount % exerciseTypes[exercise].targetReps === 0) {
-            const newSets = sets + 1
-            setSets(newSets)
-            setCount(0)
+          // Use functional updates
+          setCount(prevCount => {
+            const newCount = prevCount + 1;
             
-            if (newSets >= exerciseTypes[exercise].targetSets) {
-              handleCompleteChallenge()
+            if (newCount % exerciseTypes[exercise].targetReps === 0) {
+              setSets(prevSets => {
+                const newSets = prevSets + 1;
+                
+                if (newSets >= exerciseTypes[exercise].targetSets) {
+                  setTimeout(() => {
+                    handleCompleteChallenge();
+                  }, 0);
+                }
+                
+                return newSets;
+              });
+              
+              setTimeout(() => {
+                setCount(0);
+              }, 0);
             }
-          }
+            
+            return newCount;
+          });
         }
-        break
+        break;
       }
       
       case 'bench_press': {
-        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER)
-        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW)
-        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST)
+        const shoulder = get(POSE_LANDMARKS.RIGHT_SHOULDER);
+        const elbow = get(POSE_LANDMARKS.RIGHT_ELBOW);
+        const wrist = get(POSE_LANDMARKS.RIGHT_WRIST);
         
-        angle = getAngle(shoulder, elbow, wrist)
+        if (!shoulder || !elbow || !wrist) return;
         
-        ctx.fillStyle = '#FFFF00'
-        ctx.font = '18px Arial'
+        angle = getAngle(shoulder, elbow, wrist);
+        
+        ctx.fillStyle = '#FFFF00';
+        ctx.font = '18px Arial';
         ctx.fillText(
           `Angle: ${Math.round(angle)}°`, 
           elbow.x * ctx.canvas.width + 30, 
           elbow.y * ctx.canvas.height - 10
-        )
+        );
         
-        if (angle > 160) stageRef.current = 'down'
-        if (angle < 50 && stageRef.current === 'down') {
-          stageRef.current = 'up'
-          const newCount = count + 1
-          setCount(newCount)
+        // Only transition to 'down' if we're currently in 'up' state
+        if (angle > 160 && stageRef.current === 'up') stageRef.current = 'down';
+        
+        // Only transition to 'up' if we're currently in 'down' state
+        if (angle < 30 && stageRef.current === 'down') {
+          stageRef.current = 'up';
           
-          if (newCount % exerciseTypes[exercise].targetReps === 0) {
-            const newSets = sets + 1
-            setSets(newSets)
-            setCount(0)
+          // Use functional updates
+          setCount(prevCount => {
+            const newCount = prevCount + 1;
             
-            if (newSets >= exerciseTypes[exercise].targetSets) {
-              handleCompleteChallenge()
+            if (newCount % exerciseTypes[exercise].targetReps === 0) {
+              setSets(prevSets => {
+                const newSets = prevSets + 1;
+                
+                if (newSets >= exerciseTypes[exercise].targetSets) {
+                  setTimeout(() => {
+                    handleCompleteChallenge();
+                  }, 0);
+                }
+                
+                return newSets;
+              });
+              
+              setTimeout(() => {
+                setCount(0);
+              }, 0);
             }
-          }
+            
+            return newCount;
+          });
         }
-        break
+        break;
       }
       
       case 'squats': {
-        // Get hip, knee, and ankle points
-        const hip = get(POSE_LANDMARKS.RIGHT_HIP)
-        const knee = get(POSE_LANDMARKS.RIGHT_KNEE)
-        const ankle = get(POSE_LANDMARKS.RIGHT_ANKLE)
+        // For squats, we can use hip/knee/ankle angles
+        const hip = get(POSE_LANDMARKS.RIGHT_HIP);
+        const knee = get(POSE_LANDMARKS.RIGHT_KNEE);
+        const ankle = get(POSE_LANDMARKS.RIGHT_ANKLE);
         
-        angle = getAngle(hip, knee, ankle)
+        if (!hip || !knee || !ankle) return;
         
-        ctx.fillStyle = '#FFFF00'
-        ctx.font = '18px Arial'
+        angle = getAngle(hip, knee, ankle);
+        
+        ctx.fillStyle = '#FFFF00';
+        ctx.font = '18px Arial';
         ctx.fillText(
           `Angle: ${Math.round(angle)}°`, 
           knee.x * ctx.canvas.width + 30, 
           knee.y * ctx.canvas.height - 10
-        )
+        );
         
-        if (angle > 170) stageRef.current = 'up'
-        if (angle < 90 && stageRef.current === 'up') {
-          stageRef.current = 'down'
-          const newCount = count + 1
-          setCount(newCount)
+        // Only transition to 'down' if we're currently in 'up' state (knees bent)
+        if (angle < 100 && stageRef.current === 'up') stageRef.current = 'down';
+        
+        // Only transition to 'up' if we're currently in 'down' state (standing up)
+        if (angle > 160 && stageRef.current === 'down') {
+          stageRef.current = 'up';
           
-          if (newCount % exerciseTypes[exercise].targetReps === 0) {
-            const newSets = sets + 1
-            setSets(newSets)
-            setCount(0)
+          // Use functional updates
+          setCount(prevCount => {
+            const newCount = prevCount + 1;
             
-            if (newSets >= exerciseTypes[exercise].targetSets) {
-              handleCompleteChallenge()
+            if (newCount % exerciseTypes[exercise].targetReps === 0) {
+              setSets(prevSets => {
+                const newSets = prevSets + 1;
+                
+                if (newSets >= exerciseTypes[exercise].targetSets) {
+                  setTimeout(() => {
+                    handleCompleteChallenge();
+                  }, 0);
+                }
+                
+                return newSets;
+              });
+              
+              setTimeout(() => {
+                setCount(0);
+              }, 0);
             }
-          }
+            
+            return newCount;
+          });
         }
-        break
+        break;
       }
       
       default:
-        break
+        break;
     }
-  }
-
+  };
+  
+  // Fix the startCamera function for consistent animation frames
+  const startCamera = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      video.srcObject = stream;
+      await video.play();
+      
+      // Create a reference to store animation frame ID
+      let animationFrameId = null;
+      
+      const process = async () => {
+        if (poseRef.current && video.videoWidth > 0) {
+          await poseRef.current.send({ image: video });
+        }
+        
+        // Only request next frame if tracking is still active
+        if (isTrackingActive) {
+          animationFrameId = requestAnimationFrame(process);
+        }
+      };
+      
+      // Start the processing loop
+      animationFrameId = requestAnimationFrame(process);
+      
+      // Store animation frame ID for cleanup
+      video.animationFrameId = animationFrameId;
+    } catch (error) {
+      console.error('Error starting camera:', error);
+    }
+  };
+  
+  // Fix stopCamera function for proper cleanup
+  const stopCamera = () => {
+    const video = videoRef.current;
+    if (!video || !video.srcObject) return;
+    
+    // Cancel animation frame if it exists
+    if (video.animationFrameId) {
+      cancelAnimationFrame(video.animationFrameId);
+      delete video.animationFrameId;
+    }
+    
+    // Stop all media tracks
+    const tracks = video.srcObject.getTracks();
+    tracks.forEach(track => track.stop());
+    video.srcObject = null;
+  };
+  
+  // Fix toggleTracking function to properly handle state
+  const toggleTracking = () => {
+    setIsTrackingActive(prevState => !prevState);
+  };
+  
+  // Add improved cleanup in useEffect
+  useEffect(() => {
+    // Cleanup function
+    return () => {
+      if (poseRef.current) {
+        poseRef.current.close();
+      }
+      
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+      
+      // Ensure camera is stopped
+      stopCamera();
+    };
+  }, []);
   // Format time for display (MM:SS)
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60)
@@ -565,9 +756,9 @@ const ChallengeTracker = () => {
   }
 
   // Toggle tracking state
-  const toggleTracking = () => {
-    setIsTrackingActive(!isTrackingActive)
-  }
+//   const toggleTracking = () => {
+//     setIsTrackingActive(!isTrackingActive)
+//   }
 
   // Handle challenge completion
   const handleCompleteChallenge = () => {
@@ -771,6 +962,7 @@ const ChallengeTracker = () => {
                       }}
                     ></div>
                   </div>
+                  
                 </div>
                 
                 {/* Set Counter */}
