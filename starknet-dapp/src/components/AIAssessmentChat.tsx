@@ -1,8 +1,17 @@
 //@ts-nocheck
 //@ts-ignore
-import React, { useState, useEffect, useRef } from 'react';
-import { Send, Bot, CheckCircle, XCircle, ChevronLeft, ChevronRight, Calendar, Dumbbell, Coffee, Droplet } from 'lucide-react';
+import React, {useEffect, useRef, useState } from 'react';
+import { CallData, cairo ,num, shortString} from "starknet";
+import { Send, Bot, CheckCircle, XCircle, ChevronLeft, ChevronRight, Calendar, Dumbbell, Coffee, Droplet, Wallet, LogIn, DollarSign, AlertTriangle, Loader  } from 'lucide-react';
+import { useAccount, useConnect, useContractWrite } from '@starknet-react/core';
+import { StarknetkitConnector } from 'starknetkit';
 
+
+// At the top of your imports, add:
+import { useFitnessStakingContract } from '../contracts/FitnessStakingContract';
+import { CONTRACT_ADDRESS } from '../contracts/FitnessStakingContract';
+
+import { stringToFelt252 } from '../contracts/FitnessStakingContract';
 // Define types for chat, assessment, and fitness plan
 interface ChatMessage {
   id: string;
@@ -736,10 +745,343 @@ const IntegratedFitnessApp: React.FC = () => {
     );
   };
 
+
+  const [showStakingModal, setShowStakingModal] = useState(false);
+const [stakeAmount, setStakeAmount] = useState("10"); // Default amount
+const [stakingError, setStakingError] = useState("");
+const [isStaking, setIsStaking] = useState(false);
+const [stakingSuccess, setStakingSuccess] = useState(false);
+const [challengeId, setChallengeId] = useState("");
+
+// Add these hooks for contract interaction
+const { account, address, status, isConnected } = useAccount();
+const { connect, connectors } = useConnect();
+
+// Contract interaction for creating and joining a challenge
+const { contract } = useFitnessStakingContract();
+// Function to handle wallet connection
+const connectWallet = async () => {
+  try {
+    // Find available connector
+    const connector = connectors[0]; 
+    if (connector) {
+      await connect({ connector });
+    }
+  } catch (error) {
+    console.error('Failed to connect wallet:', error);
+    setStakingError("Failed to connect wallet. Please try again.");
+  }
+};
+
+
+
+const [transactionHash, setTransactionHash] = useState<{
+  approvalTx?: string;
+  stakeTx?: string;
+} | null>(null);
+const handleStakeSubmission = async () => {
+  // Check account connection status
+  if (status !== "connected" || !account) {
+    setStakingError("Please connect your wallet first");
+    return;
+  }
+
+  try {
+    setIsStaking(true);
+    setStakingError("");
+
+    // Token address (ERC20 token used for staking)
+    const TOKEN_ADDRESS = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+    
+    // Stake contract address
+    const STAKE_CONTRACT_ADDRESS = "0x06dc4db49f1c395fe29fc3fb756c9f73a5ad8a0570b9603a23f3d621707f1434";
+
+    // Carefully convert stake amount 
+    const stakeAmountValue = cairo.uint256(BigInt(Math.max(1, Math.floor(Number(stakeAmount)))));
+
+    const approvalAmount = cairo.uint256(BigInt(1 * 10**18));
+    // First, approve tokens
+    const approvalCalls = [
+      {
+        contractAddress: TOKEN_ADDRESS,
+        entrypoint: 'approve',
+        calldata: CallData.compile({
+          spender: STAKE_CONTRACT_ADDRESS,
+          amount: approvalAmount
+        })
+      }
+    ];
+
+    // Execute token approval
+    const approvalTransaction = await account.execute(approvalCalls);
+
+    // Generate challenge ID (as a string)
+    const challengeId = shortString.encodeShortString(
+      Math.floor(Math.random() * 10000).toString()
+    );
+    setChallengeId(challengeId);
+    
+    // Calculate duration based on assessment data
+    const durationInDays = (userData.timeline || 1) * 30;
+    const challengeDuration = cairo.uint256(BigInt(durationInDays * 86400)); // Convert to seconds
+    
+    // Set minimum activities based on fitness level
+    let minActivities = cairo.uint256(BigInt(3)); // Default minimum
+    if (userData.fitness_level === 'beginner') {
+      minActivities = cairo.uint256(BigInt(2));
+    } else if (userData.fitness_level === 'advanced') {
+      minActivities = cairo.uint256(BigInt(5));
+    }
+    
+    // Prepare calls for account execution
+    const stakeCalls = [
+      {
+        contractAddress: STAKE_CONTRACT_ADDRESS,
+        entrypoint: 'create_challenge',
+        calldata: CallData.compile({
+          challenge_id: challengeId,
+          duration: challengeDuration,
+          min_activities: minActivities
+        })
+      },
+      {
+        contractAddress: STAKE_CONTRACT_ADDRESS,
+        entrypoint: 'join_challenge',
+        calldata: CallData.compile({
+          challenge_id: challengeId,
+          stake_amount: stakeAmountValue
+        })
+      }
+    ];
+
+    // Execute stake calls
+    const stakeTransaction = await account.execute(stakeCalls);
+    
+    // Store challenge ID and transaction hashes in local storage
+    const transactionDetails = {
+      challengeId,
+      approvalTxHash: approvalTransaction.transaction_hash,
+      stakeTxHash: stakeTransaction.transaction_hash
+    };
+    localStorage.setItem('transactionDetails', JSON.stringify(transactionDetails));
+    
+    // Set transaction hash state for UI display
+    setTransactionHash({
+      approvalTx: approvalTransaction.transaction_hash,
+      stakeTx: stakeTransaction.transaction_hash
+    });
+    
+    setStakingSuccess(true);
+    
+    // Close modal after 2 seconds
+    setTimeout(() => {
+      setShowStakingModal(false);
+    }, 6000);
+    
+  } catch (err) {
+    console.error("Error staking:", err);
+    setStakingError(`Failed to stake: ${err.message || JSON.stringify(err)}`);
+  } finally {
+    setIsStaking(false);
+  }
+};
+// Add a function to open the staking modal
+const openStakingModal = () => {
+  setShowStakingModal(true);
+  setStakingError("");
+  setStakingSuccess(false);
+};
+
+// Add this staking modal component
+const renderStakingModal = () => {
+  if (!showStakingModal) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
+      <div className="bg-[#0A0A2A]/90 text-white rounded-lg shadow-lg p-6 backdrop-blur-md border border-[#9D4EDD]/20 relative overflow-hidden max-w-md w-full mx-4">
+        {/* Close button */}
+        <button 
+          onClick={() => setShowStakingModal(false)} 
+          className="absolute top-4 right-4 text-gray-400 hover:text-white"
+        >
+          <XCircle size={20} />
+        </button>
+        
+        <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#9D4EDD] to-[#0096FF] tracking-wider mb-4">
+          STAKE TO COMMIT
+        </h2>
+        
+        <p className="text-[#B8C4E0] mb-4">
+          Stake tokens to commit to your fitness journey. Complete the challenge to earn rewards and get your stake back.
+        </p>
+        
+        {!isConnected ? (
+          <div className="text-center mb-4">
+            <p className="text-[#B8C4E0] mb-4">Connect your wallet to stake tokens</p>
+            <button
+              onClick={connectWallet}
+              className="w-full p-3 bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0096FF]/30 text-[#0096FF] rounded transition-colors relative overflow-hidden group flex items-center justify-center"
+            >
+              <Wallet className="mr-2" size={18} />
+              CONNECT WALLET
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mb-4">
+              <label className="block text-[#0096FF] mb-2">
+                Stake Amount (STARK tokens)
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  value={stakeAmount}
+                  onChange={(e) => setStakeAmount(e.target.value)}
+                  className="w-full p-3 rounded bg-[#0A0A1A]/80 backdrop-blur-md border border-[#9D4EDD]/30 text-white focus:outline-none focus:border-[#9D4EDD]/60 transition-colors"
+                  min="1"
+                  step="1"
+                  placeholder="Enter amount to stake"
+                />
+                <div className="absolute left-0 bottom-0 w-full h-0.5 bg-gradient-to-r from-[#9D4EDD]/50 to-[#0096FF]/50"></div>
+              </div>
+              <p className="text-[#B8C4E0] text-sm mt-1">
+                Connected wallet: {address.substring(0, 6)}...{address.substring(address.length - 4)}
+              </p>
+            </div>
+            
+            <div className="space-y-4">
+              <button
+                onClick={handleStakeSubmission}
+                disabled={isStaking || stakingSuccess}
+                className={`w-full p-3 bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0096FF]/30 text-[#0096FF] rounded transition-colors relative overflow-hidden group flex items-center justify-center
+                  ${isStaking || stakingSuccess ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#0A1A2F]'}`}
+              >
+                {isStaking ? (
+                  <>
+                    <Loader className="animate-spin mr-2" size={18} />
+                    PROCESSING...
+                  </>
+                ) : stakingSuccess ? (
+                  <>
+                    <CheckCircle className="mr-2" size={18} />
+                    STAKE CONFIRMED!
+                  </>
+                ) : (
+                  <>
+                    <DollarSign className="mr-2" size={18} />
+                    STAKE & JOIN CHALLENGE
+                  </>
+                )}
+              </button>
+              
+              <div className="text-center text-sm">
+                <p className="text-[#B8C4E0]">
+                  By staking, you commit to complete your fitness goals.
+                </p>
+              </div>
+            </div>
+          </>
+        )}
+        
+        {stakingError && (
+          <div className="mt-4 p-3 bg-[#FF5555]/20 border border-[#FF5555]/50 text-[#FF5555] rounded-lg">
+            <div className="flex items-start">
+              <AlertTriangle className="mr-2 mt-0.5" size={16} />
+              <p>{stakingError}</p>
+            </div>
+          </div>
+        )}
+        
+        {stakingSuccess && (
+  <div className="mt-4 p-3 bg-[#00AA55]/20 border border-[#00AA55]/50 text-[#00AA55] rounded-lg">
+    <div className="flex items-start">
+      <CheckCircle className="mr-2 mt-0.5" size={16} />
+      <div>
+        <p>Successfully joined challenge!</p>
+        <p className="text-sm mt-1">Challenge ID: {challengeId}</p>
+        {transactionHash && (
+          <div className="mt-2">
+            <p className="text-xs">Approval Tx Hash: 
+              <a 
+                href={`https://sepolia.voyager.online/tx/${transactionHash.approvalTx}`} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="ml-2 text-blue-400 hover:underline"
+              >
+                {transactionHash.approvalTx?.substring(0, 10)}...{transactionHash.approvalTx?.substring(transactionHash.approvalTx.length - 10)}
+              </a>
+            </p>
+            <p className="text-xs mt-1">Stake Tx Hash: 
+              <a 
+                href={`https://sepolia.voyager.online/tx/${transactionHash.stakeTx}`} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="ml-2 text-blue-400 hover:underline"
+              >
+                {transactionHash.stakeTx?.substring(0, 10)}...{transactionHash.stakeTx?.substring(transactionHash.stakeTx.length - 10)}
+              </a>
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+)}
+      </div>
+    </div>
+  );
+};
+
+// Add this to the fitness plan view, after the assessment is complete
+// This could go inside your renderCalendarView function or as a separate component
+const renderStakingButton = () => {
+  const { account, status } = useAccount();
+  // if (!assessmentComplete || !fitnessPlan) return null;
+  useEffect(() => {
+    if (status === "disconnected") {
+      // Handle disconnection
+      setStakingError("Wallet disconnected");
+    }
+  }, [status]);
+  return (
+    <div className="mt-6 bg-[#1A1A3A]/60 backdrop-blur-md border border-[#9D4EDD]/20 rounded-lg p-5 hover:border-[#9D4EDD]/40 transition-all duration-300 relative">
+      <h3 className="text-xl font-semibold text-transparent bg-clip-text bg-gradient-to-r from-[#9D4EDD] to-[#0096FF] mb-4">
+        COMMIT TO YOUR FITNESS JOURNEY
+      </h3>
+      <p className="text-[#B8C4E0] mb-4">
+        Ready to get serious about your fitness goals? Stake tokens to commit and earn rewards upon completion.
+      </p>
+      
+      <button
+        onClick={openStakingModal}
+        className="w-full p-3 bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0096FF]/30 text-[#0096FF] rounded transition-colors relative overflow-hidden group flex items-center justify-center"
+      >
+        <DollarSign className="mr-2" size={18} />
+        STAKE TO JOIN CHALLENGE
+      </button>
+    </div>
+  );
+};
+
   // Main render
   return (
     <div className="bg-[#1E1E1E] text-gray-100 min-h-screen flex flex-col p-6 overflow-hidden">
-      {showCalendar ? renderCalendarView() : renderChatView()}
+     {showCalendar ? (
+      <>
+        {renderCalendarView()}
+        {/* Add staking button to calendar view */}
+        {renderStakingButton()}
+      </>
+    ) : (
+      <>
+             {renderStakingButton()}
+      {renderChatView()}
+      </>
+      
+    )}
+    
+    {/* Add the staking modal */}
+    {renderStakingModal()}
     </div>
   );
 };

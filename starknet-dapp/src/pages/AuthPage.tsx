@@ -9,6 +9,53 @@ import {
   useDisconnect 
 } from '@starknet-react/core';
 import { StarknetkitConnector, useStarknetkitConnectModal } from 'starknetkit';
+import { Wallet, LogIn, LogOut, UserCircle, Loader, AlertTriangle } from 'lucide-react';
+
+// Futuristic Background Components
+const HexGrid = () => (
+  <svg className="absolute inset-0 w-full h-full -z-10 opacity-10" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs>
+      <pattern id="hexGrid" width="20" height="34.64" patternUnits="userSpaceOnUse" patternTransform="scale(0.5)">
+        <path
+          d="M0,17.32 L10,0 L30,0 L40,17.32 L30,34.64 L10,34.64 Z"
+          fill="none"
+          stroke="rgba(157, 78, 221, 0.2)"
+          strokeWidth="0.5"
+        />
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#hexGrid)" />
+  </svg>
+);
+
+const CircuitLines = () => (
+  <svg className="absolute inset-0 w-full h-full -z-10 opacity-20" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <path
+      d="M10,10 L30,10 L30,30 L50,30 L50,50 L70,50 L70,70 L90,70"
+      fill="none"
+      stroke="rgba(157, 78, 221, 0.3)"
+      strokeWidth="0.5"
+    />
+    <path
+      d="M90,10 L70,10 L70,30 L50,30 L50,50 L30,50 L30,70 L10,70"
+      fill="none"
+      stroke="rgba(0, 150, 255, 0.3)"
+      strokeWidth="0.5"
+    />
+    <circle cx="30" cy="30" r="2" fill="rgba(157, 78, 221, 0.5)" />
+    <circle cx="50" cy="50" r="2" fill="rgba(0, 150, 255, 0.5)" />
+    <circle cx="70" cy="70" r="2" fill="rgba(157, 78, 221, 0.5)" />
+  </svg>
+);
+
+const CornerBorders = () => (
+  <div className="absolute inset-0 pointer-events-none">
+    <div className="absolute top-0 left-0 w-16 h-16 border-t-2 border-l-2 border-[#9D4EDD]/60"></div>
+    <div className="absolute top-0 right-0 w-16 h-16 border-t-2 border-r-2 border-[#0096FF]/60"></div>
+    <div className="absolute bottom-0 left-0 w-16 h-16 border-b-2 border-l-2 border-[#0096FF]/60"></div>
+    <div className="absolute bottom-0 right-0 w-16 h-16 border-b-2 border-r-2 border-[#9D4EDD]/60"></div>
+  </div>
+);
 
 const AuthPage = () => {
   const [loading, setLoading] = useState(false);
@@ -222,129 +269,226 @@ const AuthPage = () => {
   // Registration form
   if (isRegistering) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
-          <h2 className="text-2xl font-bold text-center mb-6">Create Your Account</h2>
-          
-          <div className="mb-6">
-            <p className="text-gray-600 mb-2">Connected Wallet:</p>
-            <div className="bg-gray-100 p-3 rounded-lg break-all font-mono text-sm">
-              {address}
-            </div>
-          </div>
-          
-          <div className="mb-6">
-            <label className="block text-gray-700 mb-2" htmlFor="displayName">
-              Display Name
-            </label>
-            <input
-              id="displayName"
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Choose a display name"
-            />
-          </div>
-          
-          {error && (
-            <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg">
-              {error}
-            </div>
-          )}
-          
-          <div className="flex space-x-4">
-            <button
-              onClick={register}
-              disabled={loading}
-              className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-            >
-              {loading ? 'Processing...' : 'Register'}
-            </button>
+      <div className="relative min-h-screen overflow-hidden">
+        {/* Background with blue-toned colors */}
+        <div className="fixed inset-0 bg-gradient-to-br from-[#0A0A2A] via-[#1A1A4A] to-[#1A2A5A] opacity-100 -z-20"></div>
+        
+        {/* Animated Glow Effects */}
+        <div className="fixed inset-0 -z-10">
+          <div className="absolute top-1/4 left-1/4 w-1/2 h-1/2 bg-[#9D4EDD] opacity-5 blur-[100px] rounded-full animate-pulse"></div>
+          <div 
+            className="absolute bottom-1/3 right-1/3 w-1/3 h-1/3 bg-[#0096FF] opacity-5 blur-[80px] rounded-full animate-pulse"
+            style={{ animationDelay: "1s" }}
+          ></div>
+        </div>
+        
+        <HexGrid />
+        <CircuitLines />
+        
+        <div className="flex items-center justify-center min-h-screen px-4">
+          <div className="bg-[#0A0A2A]/90 text-white max-w-md w-full rounded-lg shadow-lg p-8 backdrop-blur-md border border-[#9D4EDD]/20 relative overflow-hidden">
+            <CornerBorders />
             
-            <button
-              onClick={disconnectWallet}
-              disabled={loading}
-              className="flex-1 bg-gray-200 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 disabled:opacity-50"
-            >
-              Cancel
-            </button>
+            {/* Animated glow */}
+            <div className="absolute -right-20 -top-20 w-40 h-40 bg-[#9D4EDD]/5 rounded-full blur-3xl"></div>
+            
+            <h2 className="text-2xl font-bold text-center mb-6 text-transparent bg-clip-text bg-gradient-to-r from-[#9D4EDD] to-[#0096FF] tracking-wider flex items-center justify-center">
+              CREATE YOUR ACCOUNT
+              <div className="ml-2 w-2 h-8 bg-[#9D4EDD]/30 animate-pulse"></div>
+            </h2>
+            
+            <div className="mb-6">
+              <p className="text-[#B8C4E0] mb-2">Connected Wallet:</p>
+              <div className="bg-[#1A1A3A]/60 p-3 rounded-lg break-all font-mono text-sm border border-[#9D4EDD]/20 text-white">
+                {address}
+              </div>
+            </div>
+            
+            <div className="mb-6">
+              <label className="block text-[#0096FF] mb-2" htmlFor="displayName">
+                Display Name
+              </label>
+              <div className="relative">
+                <input
+                  id="displayName"
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full p-3 rounded bg-[#0A0A1A]/80 backdrop-blur-md border border-[#9D4EDD]/30 text-white focus:outline-none focus:border-[#9D4EDD]/60 transition-colors"
+                  placeholder="Choose a display name"
+                />
+                <div className="absolute left-0 bottom-0 w-full h-0.5 bg-gradient-to-r from-[#9D4EDD]/50 to-[#0096FF]/50"></div>
+              </div>
+            </div>
+            
+            {error && (
+              <div className="mb-4 p-3 bg-[#FF5555]/20 border border-[#FF5555]/50 text-[#FF5555] rounded-lg">
+                <div className="flex items-start">
+                  <AlertTriangle className="mr-2 mt-0.5" size={16} />
+                  <p>{error}</p>
+                </div>
+              </div>
+            )}
+            
+            <div className="flex space-x-4">
+              <button
+                onClick={register}
+                disabled={loading}
+                className="flex-1 bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0096FF]/30 text-[#0096FF] p-3 rounded transition-colors relative overflow-hidden group hover:bg-[#0A1A2F] tracking-wider text-sm flex items-center justify-center"
+              >
+                {loading ? (
+                  <Loader className="animate-spin mr-2" size={18} />
+                ) : (
+                  <>
+                    <span className="relative z-10">REGISTER</span>
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#0096FF]/10 to-transparent -translate-x-full group-hover:animate-[shine_1.5s_ease_forwards]"></div>
+                  </>
+                )}
+              </button>
+              
+              <button
+                onClick={disconnectWallet}
+                disabled={loading}
+                className="flex-1 bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0A0A1A] text-[#B8C4E0] p-3 rounded hover:bg-[#0A1A2F] transition-colors tracking-wider text-sm flex items-center justify-center"
+              >
+                <LogOut className="mr-2" size={18} />
+                CANCEL
+              </button>
+            </div>
           </div>
         </div>
+        
+        {/* Add keyframes for shine animation */}
+        <style jsx global>{`
+          @keyframes shine {
+            100% {
+              transform: translateX(100%);
+            }
+          }
+        `}</style>
       </div>
     );
   }
 
   // Login view
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2">Solo Fitness</h1>
-          <p className="text-gray-600">Level up your physique. Stake to commit.</p>
-        </div>
-        
-        {address && (
-          <div className="mb-6">
-            <p className="text-gray-600 mb-2">Connected Wallet:</p>
-            <div className="bg-gray-100 p-3 rounded-lg break-all font-mono text-sm">
-              {address}
+    <div className="relative min-h-screen overflow-hidden">
+      {/* Background with blue-toned colors */}
+      <div className="fixed inset-0 bg-gradient-to-br from-[#0A0A2A] via-[#1A1A4A] to-[#1A2A5A] opacity-100 -z-20"></div>
+      
+      {/* Animated Glow Effects */}
+      <div className="fixed inset-0 -z-10">
+        <div className="absolute top-1/4 left-1/4 w-1/2 h-1/2 bg-[#9D4EDD] opacity-5 blur-[100px] rounded-full animate-pulse"></div>
+        <div 
+          className="absolute bottom-1/3 right-1/3 w-1/3 h-1/3 bg-[#0096FF] opacity-5 blur-[80px] rounded-full animate-pulse"
+          style={{ animationDelay: "1s" }}
+        ></div>
+      </div>
+      
+      <HexGrid />
+      <CircuitLines />
+      
+      <div className="flex items-center justify-center min-h-screen px-4">
+        <div className="bg-[#0A0A2A]/90 text-white max-w-md w-full rounded-lg shadow-lg p-8 backdrop-blur-md border border-[#9D4EDD]/20 relative overflow-hidden">
+          <CornerBorders />
+          
+          {/* Animated glow */}
+          <div className="absolute -right-20 -top-20 w-40 h-40 bg-[#9D4EDD]/5 rounded-full blur-3xl"></div>
+          
+          <div className="text-center mb-8 relative">
+            <h1 className="text-3xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-[#9D4EDD] to-[#0096FF] tracking-wider flex items-center justify-center">
+              STARK FITNESS
+              <div className="ml-2 w-2 h-8 bg-[#9D4EDD]/30 animate-pulse"></div>
+            </h1>
+            <p className="text-[#B8C4E0]">Level up your physique. Stake to commit.</p>
+          </div>
+          
+          {address && (
+            <div className="mb-6">
+              <p className="text-[#B8C4E0] mb-2">Connected Wallet:</p>
+              <div className="bg-[#1A1A3A]/60 p-3 rounded-lg break-all font-mono text-sm border border-[#9D4EDD]/20 text-white">
+                {address}
+              </div>
             </div>
-          </div>
-        )}
-        
-        {error && (
-          <div className="mb-6 p-3 bg-red-100 text-red-700 rounded-lg">
-            {error}
-          </div>
-        )}
-        
-        {!address ? (
-          <button
-            onClick={connectWallet}
-            disabled={loading}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 flex items-center justify-center"
-          >
-            {loading ? (
-              <span>Connecting...</span>
-            ) : (
-              <>
-                <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M21 18V19C21 20.1 20.1 21 19 21H5C3.89 21 3 20.1 3 19V5C3 3.9 3.89 3 5 3H19C20.1 3 21 3.9 21 5V6H12C10.89 6 10 6.9 10 8V16C10 17.1 10.89 18 12 18H21ZM12 16H22V8H12V16ZM16 13.5C15.17 13.5 14.5 12.83 14.5 12C14.5 11.17 15.17 10.5 16 10.5C16.83 10.5 17.5 11.17 17.5 12C17.5 12.83 16.83 13.5 16 13.5Z" fill="currentColor"/>
-                </svg>
-                Connect Starknet Wallet
-              </>
-            )}
-          </button>
-        ) : (
-          <div className="space-y-4">
+          )}
+          
+          {error && (
+            <div className="mb-6 p-3 bg-[#FF5555]/20 border border-[#FF5555]/50 text-[#FF5555] rounded-lg">
+              <div className="flex items-start">
+                <AlertTriangle className="mr-2 mt-0.5" size={16} />
+                <p>{error}</p>
+              </div>
+            </div>
+          )}
+          
+          {!address ? (
             <button
-              onClick={authenticate}
+              onClick={connectWallet}
               disabled={loading}
-              className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+              className="w-full bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0096FF]/30 text-[#0096FF] p-3 rounded transition-colors relative overflow-hidden group hover:bg-[#0A1A2F] tracking-wider text-sm flex items-center justify-center"
             >
-              {loading ? 'Authenticating...' : 'Sign In with Wallet'}
+              {loading ? (
+                <Loader className="animate-spin mr-2" size={18} />
+              ) : (
+                <>
+                  <span className="relative z-10 flex items-center">
+                    <Wallet className="mr-2" size={18} />
+                    CONNECT STARKNET WALLET
+                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#0096FF]/10 to-transparent -translate-x-full group-hover:animate-[shine_1.5s_ease_forwards]"></div>
+                </>
+              )}
             </button>
-            
-            <button
-              onClick={disconnectWallet}
-              disabled={loading}
-              className="w-full bg-gray-200 text-gray-800 py-3 px-4 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 disabled:opacity-50"
-            >
-              Disconnect Wallet
-            </button>
-          </div>
-        )}
-        
-        <div className="mt-8 text-center text-sm text-gray-600">
-          <p>By connecting your wallet, you agree to our</p>
-          <div className="mt-1">
-            <a href="/terms" className="text-blue-600 hover:underline">Terms of Service</a>
-            {' & '}
-            <a href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</a>
+          ) : (
+            <div className="space-y-4">
+              <button
+                onClick={authenticate}
+                disabled={loading}
+                className="w-full bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0096FF]/30 text-[#0096FF] p-3 rounded transition-colors relative overflow-hidden group hover:bg-[#0A1A2F] tracking-wider text-sm flex items-center justify-center"
+              >
+                {loading ? (
+                  <Loader className="animate-spin mr-2" size={18} />
+                ) : (
+                  <>
+                    <span className="relative z-10 flex items-center">
+                      <LogIn className="mr-2" size={18} />
+                      SIGN IN WITH WALLET
+                    </span>
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#0096FF]/10 to-transparent -translate-x-full group-hover:animate-[shine_1.5s_ease_forwards]"></div>
+                  </>
+                )}
+              </button>
+              
+              <button
+                onClick={disconnectWallet}
+                disabled={loading}
+                className="w-full bg-[#0A0A1A]/80 backdrop-blur-md border border-[#0A0A1A] text-[#B8C4E0] p-3 rounded hover:bg-[#0A1A2F] transition-colors tracking-wider text-sm flex items-center justify-center"
+              >
+                <LogOut className="mr-2" size={18} />
+                DISCONNECT WALLET
+              </button>
+            </div>
+          )}
+          
+          <div className="mt-8 text-center text-sm text-[#B8C4E0]">
+            <p>By connecting your wallet, you agree to our</p>
+            <div className="mt-1">
+              <a href="/terms" className="text-[#0096FF] hover:text-[#00E5FF] transition-colors">Terms of Service</a>
+              {' & '}
+              <a href="/privacy" className="text-[#0096FF] hover:text-[#00E5FF] transition-colors">Privacy Policy</a>
+            </div>
           </div>
         </div>
       </div>
+      
+      {/* Add keyframes for shine animation */}
+      <style jsx global>{`
+        @keyframes shine {
+          100% {
+            transform: translateX(100%);
+          }
+        }
+      `}</style>
     </div>
   );
 };
