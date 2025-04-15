@@ -1,7 +1,7 @@
 //@ts-nocheck
 //@ts-ignore
 
-import React from 'react'
+import React, { useState } from 'react'
 import { 
   Hexagon,
   LayoutDashboard,
@@ -9,13 +9,11 @@ import {
   TrendingUp,
   Target,
   Trophy,
-  Package,
-  ShoppingCart,
-  Clock,
   Settings,
-  LogOut
+  LogOut,
+  Brain
 } from "lucide-react"
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 // Navigation Item Component
 const NavItem = ({ to, icon: Icon, label, active }) => {
@@ -63,20 +61,28 @@ const NavItem = ({ to, icon: Icon, label, active }) => {
 
 const Sidebar = () => {
   const location = useLocation()
+  const navigate = useNavigate()
   const currentPath = location.pathname
+  const [isVisible, setIsVisible] = useState(true)
+
+  const handleLogout = () => {
+    // Hide the sidebar when logout is clicked
+    setIsVisible(false)
+    // Additional logout logic can be added here
+    // For example, clearing user session, redirecting, etc.
+  }
+
+  // If sidebar is not visible, return null
+  if (!isVisible) {
+    return null
+  }
 
   const mainNavItems = [
     { to: "/dashboard", icon: LayoutDashboard, label: "DASHBOARD" },
     { to: "/staking", icon: TrendingUp, label: "STAKING" },
-    { to: "/marketplace", icon: ShoppingCart, label: "MARKETPLACE" },
-    { to: "/inventory", icon: Package, label: "INVENTORY" },
     { to: "/workouts", icon: Activity, label: "CRAFT" },
     { to: "/leaderboard", icon: Trophy, label: "LEADERBOARD" },
-  ]
-
-  const specialEventItems = [
-    { to: "/saga", icon: Package, label: "SAGA TOY CLAIM" },
-    { to: "/kippu", icon: ShoppingCart, label: "KIPPU HUNT" },
+    { to: "/assessment", icon: Brain, label: "AI ASSESSMENT" },
   ]
 
   return (
@@ -118,27 +124,6 @@ const Sidebar = () => {
             />
           ))}
         </nav>
-
-        {/* Special Event Section */}
-        <div className="mt-8 px-4">
-          <div className="flex items-center">
-            <div className="flex-grow h-[1px] bg-[#0096FF]/20"></div>
-            <span className="px-2 text-[#0096FF] text-xs tracking-wider">SPECIAL EVENT</span>
-            <div className="flex-grow h-[1px] bg-[#0096FF]/20"></div>
-          </div>
-          
-          <nav className="mt-4 space-y-1">
-            {specialEventItems.map((item) => (
-              <NavItem 
-                key={item.to}
-                to={item.to} 
-                icon={item.icon} 
-                label={item.label} 
-                active={currentPath === item.to} 
-              />
-            ))}
-          </nav>
-        </div>
       </div>
 
       {/* Bottom Section */}
@@ -163,14 +148,12 @@ const Sidebar = () => {
             transition-all duration-300 
             rounded-md 
             cursor-pointer"
+            onClick={handleLogout}
           >
             <LogOut size={20} className="mr-3" />
             <span className="font-medium tracking-wider">LOGOUT</span>
           </div>
         </div>
-
-        {/* Network Status */}
-
       </div>
     </div>
   )
