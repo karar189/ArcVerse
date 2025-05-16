@@ -82,6 +82,7 @@ const Sidebar = () => {
     { to: "/staking", icon: TrendingUp, label: "STAKING" },
     { to: "/workouts", icon: Activity, label: "CRAFT" },
     { to: "/leaderboard", icon: Trophy, label: "LEADERBOARD" },
+    { to: "/marketplace", icon: Trophy, label: "MARKETPLACE" },
     { to: "/assessment", icon: Brain, label: "AI ASSESSMENT" },
   ]
 

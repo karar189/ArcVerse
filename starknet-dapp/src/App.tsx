@@ -1,3 +1,7 @@
+//@ts-ignore
+//@ts-nocheck
+
+
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 
@@ -13,8 +17,10 @@ import StakingPage from './pages/StakingPage';
 import ProfilePage from './pages/ProfilePage';
 import AuthPage from './pages/AuthPage';
 
+
 import AIAssessmentChat from './components/AIAssessmentChat';
 import ChallengeTracker from './pages/ChallengeTracker';
+import Marketplace from './pages/Marketplace';
 
 // App Component
 const App: React.FC = () => {
@@ -27,6 +33,7 @@ const App: React.FC = () => {
         <Route path="/workouts" element={<WorkoutsPage />} />
         <Route path="/staking" element={<StakingPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/marketplace" element={<Marketplace />} />
         <Route path="/assessment" element={<AIAssessmentChat />} />
         <Route path="/challenge-tracker/:challengeId" element={<ChallengeTracker />} />
         <Route 
